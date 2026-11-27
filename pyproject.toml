@@ -27,16 +27,34 @@ classifiers = [
 Homepage = "https://github.com/quant1x/mpb"
 Source = "https://github.com/quant1x/mpb"
 
+# 根目录是多语言共用的（C++/Go/Rust/Zig 的清单与源码同目录并排），
+# `package-dir` 把仓库根映射成 mpb 包，根目录的每个 .py 都会被视为包模块；
+# 剔除 conanfile.py（C++ 的 Conan 配方）等非 Python 实现由 setup.py 的
+# build_py 钩子完成 —— setuptools 没有模块级的 include/exclude 开关。
 [tool.setuptools]
 include-package-data = false
-
 packages = ["mpb"]
-
-[tool.setuptools.package-dir]
-mpb = "."
+package-dir = { mpb = "." }
 
 [tool.setuptools_scm]
 write_to = "_version.py"
 fallback_version = "0.0.0"
 version_scheme = "guess-next-dev"
 local_scheme = "no-local-version"
+
+[tool.pytest.ini_options]
+# target/ 是 Rust 构建产物，cargo package 会在里面放一份含 *_test.py 的源码副本，
+# 与根目录的测试文件同名，递归收集时会当成另一套测试；zig-out 同理是本仓构建输出。
+# 注意：norecursedirs 一旦显式声明就替换 pytest 的默认值，故把默认项一并列出。
+norecursedirs = [
+    "*.egg",
+    ".*",
+    "_darcs",
+    "build",
+    "CVS",
+    "dist",
+    "node_modules",
+    "venv",
+    "target",
+    "zig-out",
+]
