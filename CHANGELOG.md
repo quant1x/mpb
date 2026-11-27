@@ -3,6 +3,32 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.15] - 2026-11-27
+### Changed
+- fix[python]：wheel 不再打包 conanfile.py 等非 Python 实现文件
+  - 本仓库是多语言同目录的 monorepo，根目录同时放着 C++（CMakeLists.txt、
+    conanfile.py）、Go、Rust、Zig 的清单与源码；Python 包用
+    package-dir = { mpb = "." } 把仓库根映射成 mpb 包，于是根目录的每个 .py
+    都被当成包模块，C++ 的 Conan 配方 conanfile.py 也被打进 wheel
+    （mpb/conanfile.py，运行期 import conan 会失败）。
+  - setuptools 没有模块级 include/exclude 配置项（配置键只有
+    exclude-package-data，且仅作用于数据文件），故新增根目录 setup.py，
+    在 build_py.find_package_modules 阶段按文件名剔除 conanfile.py 与
+    setup.py 自身；打包配置仍全部留在 pyproject.toml。
+  - pyproject.toml：[tool.setuptools.package-dir] 收敛为
+    package-dir = { mpb = "." } 内联表，合并成单个 [tool.setuptools] section，
+    并加注释指向 setup.py 的过滤逻辑。
+  - pyproject.toml 新增 [tool.pytest.ini_options]：norecursedirs 补 target/
+    （cargo package 会在其中放一份含 *_test.py 的源码副本，与根目录同名文件
+    撞出 import file mismatch）与 zig-out/，并显式保留 pytest 的默认排除项
+    （显式声明该键会替换默认值）。
+
+  验证：python -m build --wheel 产出的 wheel 已不含 mpb/conanfile.py、
+  mpb/setup.py，装到临时目录后 import mpb 正常且 mpb.conanfile /
+  mpb.setup 均不存在；sdist 仍含 setup.py + pyproject.toml，可据此重建 wheel；
+  python -m pytest 全绿（65 passed, 15 subtests passed）。
+- release version 0.1.15
+
 ## [0.1.14] - 2026-11-27
 ### Changed
 - chore[rust]：Cargo.toml 对齐 1.100 工具链并启用 edition 2024
@@ -512,7 +538,8 @@ All notable changes to this project will be documented in this file.
 - update changelog
 
 
-[Unreleased]: https://codeberg.org/quant1x/mpb/compare/v0.1.14...HEAD
+[Unreleased]: https://codeberg.org/quant1x/mpb/compare/v0.1.15...HEAD
+[0.1.15]: https://codeberg.org/quant1x/mpb/compare/v0.1.14...v0.1.15
 [0.1.14]: https://codeberg.org/quant1x/mpb/compare/v0.1.13...v0.1.14
 [0.1.13]: https://codeberg.org/quant1x/mpb/compare/v0.1.12...v0.1.13
 [0.1.12]: https://codeberg.org/quant1x/mpb/compare/v0.1.11...v0.1.12
