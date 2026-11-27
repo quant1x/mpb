@@ -3,6 +3,26 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.13] - 2026-11-27
+### Changed
+- feat[cpp]：补充 Conan 2 配方与使用方验收用例
+  - 新增 conanfile.py：静态库包（include/mpb/*.h + lib/mpb.lib 或 libmpb.a），
+    版本取 git 最新 tag（与 git_tag_info.cmake 同源），打包时以
+    MPB_VERSION_OVERRIDE 回传 CMake；exports_sources 只含库所需的 CMake
+    脚本、公共头文件与 9 个编译单元，不含测试、示例与其它语言实现。
+  - package_info 暴露 find_package(mpb CONFIG) + mpb::mpb，转发 MPB_VERSION
+    宏（version() 是头文件内联函数，取值靠编译期宏），Linux 补 pthread；
+    MSVC 消费方带 /utf-8（公共头含中文注释，按本地代码页读会吞掉换行）。
+  - 新增 test_package/（conanfile.py + CMakeLists.txt + main.cpp）：以使用方
+    姿态验证 find_package、链接与运行，只 requires 被测包本身。
+  - README 补「Conan 2 包」用法与目录说明；.gitignore 忽略 conan create
+    生成的 CMakeUserPresets.json。
+
+  验证：conan create . 与 conan create . -s build_type=Debug
+  -s compiler.runtime_type=Debug 均输出 mpb/0.1.12 ok；包内容为 14 个公共
+  头文件 + mpb.lib + share/licenses/mpb/LICENSE。
+- release version 0.1.13
+
 ## [0.1.12] - 2026-11-06
 ### Changed
 - fix[go]: 更新go版本到1.27.3
@@ -475,7 +495,8 @@ All notable changes to this project will be documented in this file.
 - update changelog
 
 
-[Unreleased]: https://codeberg.org/quant1x/mpb/compare/v0.1.12...HEAD
+[Unreleased]: https://codeberg.org/quant1x/mpb/compare/v0.1.13...HEAD
+[0.1.13]: https://codeberg.org/quant1x/mpb/compare/v0.1.12...v0.1.13
 [0.1.12]: https://codeberg.org/quant1x/mpb/compare/v0.1.11...v0.1.12
 [0.1.11]: https://codeberg.org/quant1x/mpb/compare/v0.1.10...v0.1.11
 [0.1.10]: https://codeberg.org/quant1x/mpb/compare/v0.1.9...v0.1.10
