@@ -52,9 +52,10 @@ git -C <UPSTREAM_DIR> --no-pager diff <OLD_COMMIT> HEAD -- src/
 mpb/
 ├── *.go                     go.mod
 ├── *.py                     pyproject.toml
-├── *.h / *.cpp              CMakeLists.txt、git_tag_info.cmake
+├── *.h / *.cpp              CMakeLists.txt、git_tag_info.cmake、conanfile.py
 ├── *.zig                    build.zig、build.zig.zon、unicode_width.zig
 ├── Cargo.toml               lib.rs
+├── test_package/            conan create 的使用方验收用例
 ├── examples/
 │   ├── main.{go,py,cpp,zig,rs}      每种语言一个入口，按名字分派
 │   └── <name>.{go,py,cpp,zig,rs}    17 个示例，同名同语义
@@ -165,6 +166,30 @@ Windows 控制台与 Zig 走同一套处理：输出经 `WriteConsoleW` 转 UTF-
 并打开 `ENABLE_VIRTUAL_TERMINAL_PROCESSING`；短休眠用 `mpb::sleep_for`
 （`CREATE_WAITABLE_TIMER_HIGH_RESOLUTION`），避免 `std::this_thread::sleep_for` 落到
 15.6ms 粒度。macOS/POSIX 直接使用标准库。
+
+#### Conan 2 包
+
+仓库根 `conanfile.py` 出静态库包（`include/mpb/*.h` + `lib/mpb.lib`/`libmpb.a`），
+版本取自 git tag，与 `git_tag_info.cmake` 同源。`test_package/` 是使用方姿态的最小用例，
+`conan create` 时自动构建并运行：
+
+```bash
+conan create .                                                # Release（默认 profile）
+conan create . -s build_type=Debug -s compiler.runtime_type=Debug
+```
+
+使用方：
+
+```cmake
+find_package(mpb CONFIG REQUIRED)
+target_link_libraries(app PRIVATE mpb::mpb)
+```
+
+```cpp
+#include <mpb/mpb.h>
+```
+
+MSVC 消费方由包自动带上 `/utf-8`（公共头文件含中文注释，按本地代码页读会吞掉换行）。
 
 ### Zig
 
