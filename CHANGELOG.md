@@ -3,6 +3,23 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.14] - 2026-11-27
+### Changed
+- chore[rust]：Cargo.toml 对齐 1.100 工具链并启用 edition 2024
+  - 新增 rust-toolchain.toml：锁定 channel 1.100.0，组件 rustfmt / clippy /
+    rust-analyzer，profile minimal。rust-analyzer 必须与编译器同版本，它内置的
+    proc-macro-srv 要读宏 crate 的 metadata，版本不一致会报 invalid metadata。
+  - Cargo.toml：edition 2021 升到 2024，rust-version 1.85 升到 1.100，与锁定的
+    编译器一致，MSRV 声明不再滞后；单包 crate 在 edition 2024 下默认 resolver 3，
+    故未额外声明 resolver 字段。
+  - edition 2024 同时切换到 rustfmt 的 style edition：import 排序改为
+    UpperCamel 在 snake_case 之前。按新规则重排 examples/cargo.rs、yarnish.rs、
+    multi.rs、multi_tree.rs、multi_tree_ext.rs 的 use 行，无语义变化。
+
+  验证：cargo fmt --all --check 通过；cargo test（单测 + doctest）全过；
+  cargo build --examples 通过；cargo clippy --all-targets 无告警。
+- release version 0.1.14
+
 ## [0.1.13] - 2026-11-27
 ### Changed
 - feat[cpp]：补充 Conan 2 配方与使用方验收用例
@@ -495,7 +512,8 @@ All notable changes to this project will be documented in this file.
 - update changelog
 
 
-[Unreleased]: https://codeberg.org/quant1x/mpb/compare/v0.1.13...HEAD
+[Unreleased]: https://codeberg.org/quant1x/mpb/compare/v0.1.14...HEAD
+[0.1.14]: https://codeberg.org/quant1x/mpb/compare/v0.1.13...v0.1.14
 [0.1.13]: https://codeberg.org/quant1x/mpb/compare/v0.1.12...v0.1.13
 [0.1.12]: https://codeberg.org/quant1x/mpb/compare/v0.1.11...v0.1.12
 [0.1.11]: https://codeberg.org/quant1x/mpb/compare/v0.1.10...v0.1.11
