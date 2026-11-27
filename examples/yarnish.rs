@@ -4,10 +4,10 @@
 use std::thread;
 use std::time::Instant;
 
-use console::{style, Emoji};
+use console::{Emoji, style};
 use mpb::{HumanDuration, MultiProgress, ProgressBar, ProgressStyle};
 
-use crate::support::{sleep_ms, Rng};
+use crate::support::{Rng, sleep_ms};
 
 const PACKAGES: [&str; 6] = [
     "fs-events",

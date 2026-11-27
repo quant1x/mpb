@@ -7,7 +7,7 @@
 use console::style;
 use mpb::{MultiProgress, MultiProgressAlignment, ProgressBar, ProgressStyle};
 
-use crate::support::{sleep_ms, Rng};
+use crate::support::{Rng, sleep_ms};
 
 const PB_LEN: u64 = 32;
 

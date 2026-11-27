@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use mpb::{MultiProgress, ProgressBar, ProgressStyle};
 
-use crate::support::{sleep_ms, Rng};
+use crate::support::{Rng, sleep_ms};
 
 pub fn run() {
     let m = MultiProgress::new();

@@ -6,7 +6,7 @@
 
 use mpb::{MultiProgress, ProgressBar, ProgressStyle};
 
-use crate::support::{sleep_ms, Rng};
+use crate::support::{Rng, sleep_ms};
 
 const SPECS: [(&str, usize, usize); 9] = [
     ("jumps", 0, 1),

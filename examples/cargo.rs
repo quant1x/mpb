@@ -8,10 +8,10 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Instant;
 
-use console::{style, Term};
+use console::{Term, style};
 use mpb::{HumanDuration, ProgressBar, ProgressStyle};
 
-use crate::support::{sleep_ms, Rng};
+use crate::support::{Rng, sleep_ms};
 
 const CRATES: [(&str, &str); 25] = [
     ("console", "v0.14.1"),
