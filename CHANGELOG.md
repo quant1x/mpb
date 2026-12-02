@@ -3,6 +3,33 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.16] - 2026-12-02
+### Changed
+- chore[python]：显式声明打包清单，固化 wheel 与 sdist 内容
+  - setup.py 的模块过滤由黑名单改为 PORT_MODULES 白名单，测试模块与其它语言实现不再进 wheel
+  - 新增 MANIFEST.in，逐项列出 sdist 内容，并剔除 Go/C++/Rust/Zig 源码、示例、截图与 githooks
+  - 验证：wheel 为 12 个包模块，sdist 由 144 条目收敛到 52 条目；由 sdist 反向构建的 wheel 与直构 wheel 文件清单一致，安装后导入与进度条冒烟通过，pytest 65 项通过
+- fix[python/cpp/go]：清理各语言静态检查诊断
+  - conanfile.py：package() 先取局部 package_folder 并断言非 None，消除 os.path.join 的 Optional 参数报错
+  - .clangd：补 -std=c++20 兜底，修无编译数据库时 <string_view> 与 std::clamp 被判为不存在的假诊断
+  - in_memory.cpp：删除未使用的 <utility>
+  - term_like.py：writer/file 参数改用 typing.TextIO，并去掉多余引号注解
+  - __init__.py：term_like 导入改为多行格式，__all__ 保留按来源模块分组并补说明
+  - pyproject.toml：新增 [tool.ruff.lint] ignore = ["RUF022"]
+  - weakref.go：注册表改存 weak.Pointer，去掉 uintptr 回转 unsafe.Pointer 的写法；删除未使用的 delete 方法
+  - multi.go：删除未使用的 MultiState.len
+  - draw_target.go：AdjustLastLineCount 的变体判断改为 tagged switch
+  - 验证：pyright 与 ruff 均 0 问题，clangd --check 全仓 24 个源文件 0 诊断，go vet 通过，go test 与 pytest 65 项通过
+- chore[python]：源文件编码声明统一为大写 UTF-8
+  - 34 个 .py 的首行编码声明由 utf-8 改为 UTF-8，与本仓其余文件写法一致
+  - 只改声明文本，文件本身仍为 UTF-8 编码，无语义变化
+- chore[zig]：build.zig 补齐版权与 SPDX 头
+  - 与其它语言入口文件对齐，首部补 Copyright 与 SPDX-License-Identifier 声明
+- chore[rust]：rust-toolchain 固定到 1.100.1
+  - channel 由 1.100.0 提升到 1.100.1，与 Cargo.toml 的 edition 2024 + resolver 3 基线对齐
+  - 注释改为说明基线口径
+- release version 0.1.16
+
 ## [0.1.15] - 2026-11-27
 ### Changed
 - fix[python]：wheel 不再打包 conanfile.py 等非 Python 实现文件
@@ -538,7 +565,8 @@ All notable changes to this project will be documented in this file.
 - update changelog
 
 
-[Unreleased]: https://codeberg.org/quant1x/mpb/compare/v0.1.15...HEAD
+[Unreleased]: https://codeberg.org/quant1x/mpb/compare/v0.1.16...HEAD
+[0.1.16]: https://codeberg.org/quant1x/mpb/compare/v0.1.15...v0.1.16
 [0.1.15]: https://codeberg.org/quant1x/mpb/compare/v0.1.14...v0.1.15
 [0.1.14]: https://codeberg.org/quant1x/mpb/compare/v0.1.13...v0.1.14
 [0.1.13]: https://codeberg.org/quant1x/mpb/compare/v0.1.12...v0.1.13
