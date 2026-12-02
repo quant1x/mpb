@@ -1,0 +1,61 @@
+# sdist 清单：本文件是 Python 版 mpb 发布内容的唯一出处。
+#
+# 仓库是多语言同目录的 monorepo，setuptools_scm 的 file finder 会把所有 git 跟踪
+# 文件都塞进 sdist（C++/Go/Rust/Zig 源码、示例、截图、githooks 皆在内）。因此这里
+# 先逐项列出该进包的文件，再把其余内容一律剔除。
+#
+# wheel 内的模块清单在 setup.py 的 PORT_MODULES，两处同步维护：新增模块时都要加。
+
+# 元数据
+include LICENSE
+include README.md
+include CHANGELOG.md
+include pyproject.toml
+include setup.py
+include MANIFEST.in
+
+# mpb 包模块
+include __init__.py
+include _types.py
+include _version.py
+include draw_target.py
+include format.py
+include in_memory.py
+include iter.py
+include multi.py
+include progress_bar.py
+include state.py
+include style.py
+include term_like.py
+
+# pytest 用例：只随 sdist 发布，wheel 不含
+include multi_test.py
+include progress_bar_render_test.py
+include style_test.py
+
+# Python 示例（其它语言的同名示例由下面的 global-exclude 剔除）
+graft examples
+
+# 剔除其它语言源码、图片、构建脚本、缓存与工具配置
+global-exclude *.go *.cpp *.h *.rs *.zig *.zon *.gif *.tape *.cmake *.ps1 *.sh *.py[cod]
+prune screenshots
+prune scripts
+prune .githooks
+prune build
+prune dist
+prune dist_baseline
+exclude .clang-format
+exclude .clang-tidy
+exclude .clangd
+exclude .editorconfig
+exclude .gitattributes
+exclude .gitignore
+exclude build.zig
+exclude build.zig.zon
+exclude Cargo.toml
+exclude conanfile.py
+exclude CMakeLists.txt
+exclude go.mod
+exclude go.sum
+exclude license-header.toml
+exclude rust-toolchain.toml
