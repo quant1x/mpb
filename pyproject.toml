@@ -58,3 +58,8 @@ norecursedirs = [
     "target",
     "zig-out",
 ]
+
+[tool.ruff.lint]
+# __all__ 按来源子模块分组（与 Go/Rust 端口的模块划分一致），
+# 不打散成全局字典序，故关闭该规则。
+ignore = ["RUF022"]

@@ -181,15 +181,17 @@ func (p *progressDrawTarget) AdjustLastLineCount(adjust LineAdjust) {
 	defer p.kind.mu.Unlock()
 	switch adjust.Kind {
 	case LineAdjustClear:
-		if p.kind.variant == variantTerm {
+		switch p.kind.variant {
+		case variantTerm:
 			p.kind.termLastLineCount = p.kind.termLastLineCount.SaturatingAdd(adjust.Count)
-		} else if p.kind.variant == variantTermLike {
+		case variantTermLike:
 			p.kind.tlLastLineCount = p.kind.tlLastLineCount.SaturatingAdd(adjust.Count)
 		}
 	case LineAdjustKeep:
-		if p.kind.variant == variantTerm {
+		switch p.kind.variant {
+		case variantTerm:
 			p.kind.termLastLineCount = p.kind.termLastLineCount.SaturatingSub(adjust.Count)
-		} else if p.kind.variant == variantTermLike {
+		case variantTermLike:
 			p.kind.tlLastLineCount = p.kind.tlLastLineCount.SaturatingSub(adjust.Count)
 		}
 	}

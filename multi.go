@@ -896,5 +896,3 @@ func (ms *MultiState) removeIdx(idx uint) {
 		}
 	}
 }
-
-func (ms *MultiState) len() int { return len(ms.members) - len(ms.freeSet) }

@@ -7,3 +7,6 @@
 
 CompileFlags:
   CompilationDatabase: build
+  # 无编译数据库时，MSVC 目标按 C++14 兜底，<string_view> 与 std::clamp 会被判成
+  # 不存在；这里补上项目实际使用的标准（MSVC 无 gnu 变体）。
+  Add: [-std=c++20]

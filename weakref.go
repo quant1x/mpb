@@ -8,20 +8,21 @@ import (
 	"sync"
 	"time"
 	"unsafe"
+	"weak"
 )
 
 // 简单的弱引用注册表：为每个注册的对象分配一个 id，finalizer 会在对象被 GC 时移除注册表项。
 type weakRegistry struct {
 	mu sync.Mutex
-	// map id -> SafeBarState pointer value (uintptr)
-	m map[uint64]uintptr
+	// map id -> 弱引用：对象被回收后 Value() 返回 nil
+	m map[uint64]weak.Pointer[SafeBarState]
 	// map from SafeBarState pointer value to registered ids so we set finalizer once
 	stateToIDs map[uintptr][]uint64
 	next       uint64
 }
 
 func newWeakRegistry() *weakRegistry {
-	return &weakRegistry{m: make(map[uint64]uintptr), stateToIDs: make(map[uintptr][]uint64)}
+	return &weakRegistry{m: make(map[uint64]weak.Pointer[SafeBarState]), stateToIDs: make(map[uintptr][]uint64)}
 }
 
 // registerState registers a weak reference by SafeBarState pointer so that all ProgressBar
@@ -31,7 +32,7 @@ func (r *weakRegistry) registerState(s *SafeBarState) uint64 {
 	r.next++
 	id := r.next
 	ptr := uintptr(unsafe.Pointer(s))
-	r.m[id] = ptr
+	r.m[id] = weak.Make(s)
 	ids := r.stateToIDs[ptr]
 	r.stateToIDs[ptr] = append(ids, id)
 	first := len(ids) == 0
@@ -63,23 +64,16 @@ func (r *weakRegistry) registerState(s *SafeBarState) uint64 {
 	return id
 }
 
-func (r *weakRegistry) delete(id uint64) {
-	r.mu.Lock()
-	delete(r.m, id)
-	r.mu.Unlock()
-}
-
 func (r *weakRegistry) get(id uint64) *ProgressBar {
 	r.mu.Lock()
-	up := r.m[id]
+	s := r.m[id].Value()
 	r.mu.Unlock()
-	if up == 0 {
+	if s == nil {
 		return nil
 	}
-	s := (*SafeBarState)(unsafe.Pointer(up))
 	// construct a new ProgressBar that shares the same SafeBarState and the state's position
 	var pos *AtomicPosition
-	if s != nil && s.inner != nil {
+	if s.inner != nil {
 		pos = s.inner.state.pos
 	}
 	return &ProgressBar{state: s, pos: pos}

@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+# -*- coding: UTF-8 -*-
 # Copyright (C) 2026 Quant1X <wangfengxy@sina.cn>
 # SPDX-License-Identifier: MIT
 
@@ -134,13 +134,22 @@ from .style import (
     template_from_str,
     template_from_str_with_tab_width,
 )
-from .term_like import StdTerm, TermLike, enable_console, new_stderr_term, new_std_term, new_std_term_with_writer
+from .term_like import (
+    StdTerm,
+    TermLike,
+    enable_console,
+    new_std_term,
+    new_std_term_with_writer,
+    new_stderr_term,
+)
 
 try:
     from ._version import __version__
 except ImportError:  # running from a source checkout before an editable install
     __version__ = "0.1.5"
 
+# Grouped by source module (same split as the Go/Rust ports) instead of one
+# alphabetical run, so the comments below stay meaningful.
 __all__ = [
     "__version__",
     # progress bars

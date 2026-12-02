@@ -141,12 +141,15 @@ class MpbRecipe(ConanFile):
         # 头文件放进 include/mpb/：源树内是平铺的，但 format.h / state.h /
         # style.h 这类名字直接落进全局 include 目录会与别的库撞名。
         # mpb.h 内部用引号相对包含（#include "draw_target.h"），同目录放置即可解析。
-        copy(self, "*.h", self.source_folder, os.path.join(self.package_folder, "include", "mpb"))
-        copy(self, "LICENSE", self.source_folder, os.path.join(self.package_folder, "share", "licenses", "mpb"))
+        # package_folder 声明为 Optional[str]，package() 阶段由 conan 注入实际路径。
+        package_folder = self.package_folder
+        assert package_folder is not None
+        copy(self, "*.h", self.source_folder, os.path.join(package_folder, "include", "mpb"))
+        copy(self, "LICENSE", self.source_folder, os.path.join(package_folder, "share", "licenses", "mpb"))
         # 静态库产物名与平台相关（MSVC: mpb.lib，类 Unix: libmpb.a）；
         # 构建目录内的层级由生成器决定，故整树搜、平铺落 lib/。
-        copy(self, "*.lib", self.build_folder, os.path.join(self.package_folder, "lib"), keep_path=False)
-        copy(self, "*.a", self.build_folder, os.path.join(self.package_folder, "lib"), keep_path=False)
+        copy(self, "*.lib", self.build_folder, os.path.join(package_folder, "lib"), keep_path=False)
+        copy(self, "*.a", self.build_folder, os.path.join(package_folder, "lib"), keep_path=False)
 
     def package_info(self):
         # 与仓库内 CMake 的 add_library(mpb) / add_library(mpb::mpb ALIAS mpb)

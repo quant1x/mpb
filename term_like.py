@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+# -*- coding: UTF-8 -*-
 # Copyright (C) 2026 Quant1X <wangfengxy@sina.cn>
 # SPDX-License-Identifier: MIT
 
@@ -10,7 +10,7 @@ import io
 import os
 import sys
 import threading
-from typing import Protocol, runtime_checkable
+from typing import Protocol, TextIO, runtime_checkable
 
 
 @runtime_checkable
@@ -37,10 +37,10 @@ class StdTerm:
 
     def __init__(
         self,
-        writer: io.TextIOBase,
+        writer: TextIO,
         *,
         buffered: bool = False,
-        file: io.TextIOBase | None = None,
+        file: TextIO | None = None,
     ) -> None:
         self._w = writer
         self._file = file
@@ -64,7 +64,7 @@ class StdTerm:
     # -- construction helpers -------------------------------------------------
 
     @classmethod
-    def from_writer(cls, writer: io.TextIOBase, buffered: bool = False) -> "StdTerm":
+    def from_writer(cls, writer: TextIO, buffered: bool = False) -> StdTerm:
         file = writer if _has_fileno(writer) else None
         term = cls(writer, buffered=buffered, file=file)
         if file is not None and term._query_size() is None:
@@ -220,7 +220,7 @@ def new_stderr_term() -> StdTerm:
     return StdTerm(sys.stderr, buffered=True, file=sys.stderr)
 
 
-def new_std_term_with_writer(writer: io.TextIOBase, buffered: bool = False) -> StdTerm:
+def new_std_term_with_writer(writer: TextIO, buffered: bool = False) -> StdTerm:
     """Wrap an arbitrary writer.
 
     Mirrors Go's ``newStdTermWithWriter``: when the writer is backed by a file
