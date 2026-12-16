@@ -69,7 +69,7 @@ pub fn endTimerResolution() void {
 /// throttled on Apple Silicon and must not be used for backoff.
 pub fn sleepMicros(us: u64) void {
     if (is_windows and winSleepMicros(us)) return;
-    const clamped = @min(us, 3600 * std.time.us_per_s);
+    const clamped: u64 = @min(us, 3600 * std.time.us_per_s);
     std.Io.sleep(io, .fromNanoseconds(@intCast(clamped * std.time.ns_per_us)), .awake) catch {};
 }
 
@@ -84,7 +84,7 @@ fn winSleepMicros(us: u64) bool {
     ) orelse return false;
     defer _ = win_timer.CloseHandle(timer);
 
-    const clamped = @min(us, 3600 * std.time.us_per_s);
+    const clamped: u64 = @min(us, 3600 * std.time.us_per_s);
     // Negative means relative; the unit is 100ns.
     var due = win_timer.LARGE_INTEGER{ .QuadPart = -@as(i64, @intCast(clamped * 10)) };
     if (!win_timer.SetWaitableTimer(timer, &due, 0, null, null, .FALSE).toBool()) return false;
