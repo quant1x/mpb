@@ -3,6 +3,23 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.17] - 2026-12-16
+### Changed
+- docs[multi]:补齐 AGENTS.md 与 CONTRIBUTING.md
+  - 工单：1
+  - 新增 CONTRIBUTING.md：语言角色（Rust indicatif 0.18.6 为基准，Go / Python / C++ / Zig 移植）、版本基线、根目录同基名布局、命名与契约、代码规范、文档规范、工单与台账五步、编码与提交、版本与发布
+  - 新增 AGENTS.md：开工前必读顺序、硬约束表、五语言构建与测试命令（本仓无 CI）、「文件编码与行尾约定」（.githooks/text_check.py 引用的就是这一节）、交付前自检
+  - 工单一节按本地台账口径写：docs/issues/<工单号>-<标题>.md 为源、编号由建单返回、起草用 draft-<slug>.md、不从平台导入
+- chore[go]:升级 Go 工具链并更新依赖
+  - #2
+  - go 指令与依赖更新到可用新版本，go.sum 同步
+  - go build ./...、go test ./... 通过，16 个示例全部退出码 0
+- fix[zig]:修复 sleepMicros 整数溢出
+  - #3
+  - clamped 显式标注 u64，避免窄整型乘法溢出；Windows 同路径一并修复
+  - zig build、zig build test 通过，16 个示例全部退出码 0，long-spinner 恢复
+- release version 0.1.17
+
 ## [0.1.16] - 2026-12-02
 ### Changed
 - chore[python]：显式声明打包清单，固化 wheel 与 sdist 内容
@@ -565,7 +582,8 @@ All notable changes to this project will be documented in this file.
 - update changelog
 
 
-[Unreleased]: https://codeberg.org/quant1x/mpb/compare/v0.1.16...HEAD
+[Unreleased]: https://codeberg.org/quant1x/mpb/compare/v0.1.17...HEAD
+[0.1.17]: https://codeberg.org/quant1x/mpb/compare/v0.1.16...v0.1.17
 [0.1.16]: https://codeberg.org/quant1x/mpb/compare/v0.1.15...v0.1.16
 [0.1.15]: https://codeberg.org/quant1x/mpb/compare/v0.1.14...v0.1.15
 [0.1.14]: https://codeberg.org/quant1x/mpb/compare/v0.1.13...v0.1.14
