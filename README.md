@@ -36,7 +36,7 @@ git -C <UPSTREAM_DIR> --no-pager diff <OLD_COMMIT> HEAD -- src/
 | 语言 | 入口 | 构建 | 测试 | 示例 | 版本来源 |
 |---|---|---|---|---|---|
 | Go | `doc.go` | `go build ./...` | `go test ./...` | `go run ./examples <name>` | —（无版本清单） |
-| Python | `__init__.py` | `pip install -e .` | `python -m pytest` | `python -m examples <name>` | `setuptools-scm` |
+| Python | `__init__.py` | `pip install -e .` | `python -m pytest` | `python -m mpb.examples <name>` | `setuptools-scm` |
 | C++ | `mpb.h` | `cmake` + `cmake --build` | `ctest --test-dir build` | `mpb_examples <name>` | `git describe`（`git_tag_info.cmake`） |
 | Zig | `mpb.zig` | `zig build` | `zig build test` | `zig build run -- <name>` | `build.zig.zon` |
 | Rust | `lib.rs` | `cargo build` | `cargo test` | `cargo run --example examples -- <name>` | `Cargo.toml` |
@@ -265,7 +265,7 @@ cargo build --example examples
 
 ```bash
 go run ./examples multi-tree
-python -m examples multi-tree
+python -m mpb.examples multi-tree
 ./build/mpb_examples multi-tree          # MSVC 多配置生成器在 build/Release/ 下
 zig build run -- multi-tree
 cargo run --example examples -- multi-tree
@@ -275,7 +275,7 @@ cargo run --example examples -- multi-tree
 
 ```bash
 go run ./examples multi-tree-ext --bottom-alignment
-python -m examples multi-tree-ext --bottom-alignment
+python -m mpb.examples multi-tree-ext --bottom-alignment
 ./build/mpb_examples multi-tree-ext --bottom-alignment
 zig build run -- multi-tree-ext -- --bottom-alignment
 cargo run --example examples -- multi-tree-ext -- --bottom-alignment
@@ -394,11 +394,10 @@ Rust 的这些差异由 `std` 和 `console` crate 消化，移植版各自实现
 
 ## 已知限制
 
-- **Zig**：`iter` / `rayon` 尚未移植；示例里的随机数用固定种子的 LCG 替代 `rand`，
-  `cargowrap` 回放构建输出而不是递归构建，`tokio` 示例用等价的 5ms 循环；
-  `InMemoryTerm` 是 VT100 子集（覆盖 mpb 自身产生的序列）。
-- **Rust 示例**：同样用确定性 LCG 替代 `rand`；`cargowrap` 会真的执行
-  `cargo build --release`（因此需要 cargo 且在 Rust 工程目录内运行）。
+- **Zig**：`iter` / `rayon` 尚未移植；`InMemoryTerm` 是 VT100 子集（覆盖 mpb 自身产生的序列）。
+- **示例随机数**：五门示例统一使用确定性 LCG（与 Rust `examples/support.rs` 同算法、同种子），
+  以替代上游的随机数生成器；`cargowrap` 五门均会真的执行 `cargo build --release`
+  （因此需要 cargo 且在 Rust 工程目录内运行）。
 - **宽度表**：Python 用 `unicodedata`、Go 用 `go-runewidth`，与 Rust `unicode-width 0.2.2`
   在 ASCII/Latin/CJK/emoji/方块/盲文等常用区间一致；约 4k 个生僻/未分配码点
   （组合记号、Unicode 版本差异）可能有 0/1/2 列差异。C++ 与 Zig 直接使用 Rust 的表。

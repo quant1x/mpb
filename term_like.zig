@@ -235,6 +235,23 @@ fn enableVirtualTerminal(file: std.Io.File) void {
     _ = win_console.SetConsoleMode(file.handle, mode | win.ENABLE_VIRTUAL_TERMINAL_PROCESSING);
 }
 
+/// 当前平台与语言环境是否适合输出 Emoji。
+pub fn wantsEmoji(environ: ?*const std.process.Environ.Map) bool {
+    if (builtin.os.tag == .macos) return true;
+    if (builtin.os.tag == .windows) {
+        const map = environ orelse return false;
+        return map.get("WT_SESSION") != null;
+    }
+    const map = environ orelse return false;
+    const lang = map.get("LANG") orelse return false;
+    return lang.len >= 5 and std.ascii.eqlIgnoreCase(lang[lang.len - 5 ..], "UTF-8");
+}
+
+/// 按 `wantsEmoji` 在 Emoji 与纯文本回退间二选一。
+pub fn emojiOrFallback(environ: ?*const std.process.Environ.Map, emoji: []const u8, fallback: []const u8) []const u8 {
+    return if (wantsEmoji(environ)) emoji else fallback;
+}
+
 const TermSize = struct { cols: usize, rows: usize };
 
 fn terminalSize(file: std.Io.File) ?TermSize {

@@ -64,7 +64,7 @@ int run_cargo_wrap(int argc, char **argv) {
         if (!line.empty()) {
             pb->set_message(line);
         }
-        pb->force_draw();
+        pb->tick();
     }
     MPB_PCLOSE(pipe);
 

@@ -137,10 +137,12 @@ from .style import (
 from .term_like import (
     StdTerm,
     TermLike,
+    emoji_or_fallback,
     enable_console,
     new_std_term,
     new_std_term_with_writer,
     new_stderr_term,
+    wants_emoji,
 )
 
 try:
@@ -231,6 +233,8 @@ __all__ = [
     "TermLike",
     "StdTerm",
     "enable_console",
+    "wants_emoji",
+    "emoji_or_fallback",
     "new_std_term",
     "new_stderr_term",
     "new_std_term_with_writer",

@@ -16,7 +16,7 @@ int run_morebars(int argc, char **argv) {
 
     auto overall = multi->add(mpb::ProgressBar::make(5));
     overall->set_style(style);
-    overall->force_draw();
+    overall->tick();
 
     for (int i = 0; i < 5; ++i) {
         auto child = multi->add(mpb::ProgressBar::make(128));

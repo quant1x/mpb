@@ -73,6 +73,7 @@ namespace mpb {
         std::optional<std::uint64_t> index() const;
         std::optional<std::uint64_t> visual_index() const;
 
+        void tick();
         void force_draw();
         void println(std::string message);
         void suspend(const std::function<void()> &func);

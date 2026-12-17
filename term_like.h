@@ -69,7 +69,9 @@ namespace mpb {
     std::shared_ptr<StdTerm> stderr_term();
     std::shared_ptr<StdTerm> std_term_with_writer(std::ostream &out, bool buffered = false);
 
-    bool is_dumb();
+    bool        is_dumb();
+    bool        wants_emoji();
+    std::string emoji_or_fallback(std::string_view emoji, std::string_view fallback);
 
 }  // namespace mpb
 

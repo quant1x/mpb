@@ -2,21 +2,20 @@
 // SPDX-License-Identifier: MIT
 
 // 对应上游 examples/cargo.rs：模拟 cargo 编译输出（不真的调用 cargo）。
+#include <array>
 #include <chrono>
-#include <condition_variable>
+#include <cstdint>
 #include <iomanip>
 #include <iostream>
 #include <mutex>
 #include <optional>
-#include <queue>
-#include <random>
 #include <sstream>
 #include <string>
 #include <thread>
-#include <utility>
 #include <vector>
 
 #include "mpb.h"
+#include "support.h"
 
 namespace {
 
@@ -53,13 +52,7 @@ namespace {
         {"indicatif", "v0.15.0"},
     };
 
-    constexpr int kWorkers = 4;
-
-    struct Message {
-        int  worker      = 0;
-        int  crate_index = -1;
-        bool has         = false;
-    };
+    constexpr std::size_t kWorkers = 4;
 
     std::string green_bold(const std::string &text) {
         return "\x1b[1;32m" + text + "\x1b[0m";
@@ -90,79 +83,51 @@ int run_cargo(int argc, char **argv) {
     pb->set_style(std::move(style));
     pb->set_prefix("Building");
 
-    std::mutex              next_mutex;
-    std::size_t             next_index = 0;
-    std::queue<Message>     messages;
-    std::mutex              queue_mutex;
-    std::condition_variable queue_cv;
-
-    auto next_crate = [&]() -> std::optional<std::size_t> {
-        std::lock_guard<std::mutex> lock(next_mutex);
-        if (next_index >= crates.size())
-            return std::nullopt;
-        return next_index++;
-    };
+    std::mutex                                       mu;
+    std::size_t                                      next_index = 0;
+    std::array<std::optional<std::size_t>, kWorkers> processing;
+    examples::Rng                                    rng(0xC0FFEE);
 
     std::vector<std::thread> workers;
-    for (int worker = 0; worker < kWorkers; ++worker) {
-        workers.emplace_back([&, worker] {
-            std::mt19937 local(std::random_device{}());
+    for (std::size_t slot = 0; slot < kWorkers; ++slot) {
+        workers.emplace_back([&, slot] {
             while (true) {
-                const auto crate_index = next_crate();
+                std::size_t   index = 0;
+                std::string   message;
+                std::uint64_t wait = 0;
                 {
-                    std::lock_guard<std::mutex> lock(queue_mutex);
-                    if (!crate_index.has_value()) {
-                        messages.push(Message{worker, -1, false});
+                    std::lock_guard<std::mutex> lock(mu);
+                    if (next_index >= crates.size())
+                        break;
+                    index            = next_index++;
+                    processing[slot] = index;
+
+                    for (const auto &current : processing) {
+                        if (current.has_value()) {
+                            if (!message.empty())
+                                message += ", ";
+                            message += crates[*current].name;
+                        }
+                    }
+
+                    if (index + 1 == crates.size()) {
+                        wait = rng.range(1000, 2000);
                     } else {
-                        messages.push(Message{worker, static_cast<int>(*crate_index), true});
+                        wait = rng.range(250, 1000);
                     }
                 }
-                queue_cv.notify_one();
-                if (!crate_index.has_value())
-                    return;
 
-                const bool last = *crate_index == crates.size() - 1;
-                const int  base = last ? 1000 : 250;
-                const int  span = last ? 1000 : 750;
-                mpb::sleep_for(std::chrono::milliseconds(base + static_cast<int>(local() % span)));
+                pb->set_message(message);
+                const auto &crate = crates[index];
+                pb->println(green_bold(padded_label("Compiling")) + " " + crate.name + " " + crate.version);
+                mpb::sleep_for(std::chrono::milliseconds(wait));
+                pb->inc(1);
             }
         });
     }
-
-    std::vector<int> processing(kWorkers, -1);
-    int              finished = 0;
-    while (finished < kWorkers) {
-        Message message;
-        {
-            std::unique_lock<std::mutex> lock(queue_mutex);
-            queue_cv.wait(lock, [&] { return !messages.empty(); });
-            message = messages.front();
-            messages.pop();
-        }
-        if (!message.has) {
-            processing[static_cast<std::size_t>(message.worker)] = -1;
-            ++finished;
-            continue;
-        }
-
-        processing[static_cast<std::size_t>(message.worker)] = message.crate_index;
-        std::string names;
-        for (int index : processing) {
-            if (index >= 0) {
-                if (!names.empty())
-                    names += ", ";
-                names += crates[static_cast<std::size_t>(index)].name;
-            }
-        }
-        pb->set_message(names);
-
-        const auto &crate = crates[static_cast<std::size_t>(message.crate_index)];
-        pb->println(green_bold(padded_label("Compiling")) + " " + crate.name + " " + crate.version);
-        pb->inc(1);
-    }
-
     for (auto &worker : workers)
         worker.join();
+
     pb->finish_and_clear();
 
     const auto elapsed = std::chrono::duration_cast<mpb::Duration>(std::chrono::steady_clock::now() - started);

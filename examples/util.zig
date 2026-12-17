@@ -71,7 +71,34 @@ pub const Rng = struct {
     }
 };
 
-/// Format a duration the way Rust's `{:?}` does for short spans (e.g. `1.234s`).
+/// Format a duration like Rust's `Duration` `{:?}`.
 pub fn debugDuration(ns: i96) []const u8 {
-    return std.fmt.allocPrint(allocator, "{d:.3}s", .{@as(f64, @floatFromInt(ns)) / 1e9}) catch "";
+    const n: u64 = if (ns > 0) @intCast(ns) else 0;
+    if (n >= 1_000_000_000) {
+        return formatDebugUnit(n / 1_000_000_000, n % 1_000_000_000, 100_000_000, 9, "s");
+    }
+    if (n >= 1_000_000) {
+        return formatDebugUnit(n / 1_000_000, n % 1_000_000, 100_000, 6, "ms");
+    }
+    if (n >= 1000) {
+        return formatDebugUnit(n / 1000, n % 1000, 100, 3, "µs");
+    }
+    return std.fmt.allocPrint(allocator, "{d}ns", .{n}) catch "";
+}
+
+fn formatDebugUnit(int_part: u64, rem: u64, divisor: u64, limit: usize, unit: []const u8) []const u8 {
+    var buf: [9]u8 = undefined;
+    var pos: usize = 0;
+    var part = rem;
+    var div = divisor;
+    while (part > 0 and pos < limit) {
+        buf[pos] = @intCast('0' + part / div);
+        part %= div;
+        div /= 10;
+        pos += 1;
+    }
+    if (pos == 0) {
+        return std.fmt.allocPrint(allocator, "{d}{s}", .{ int_part, unit }) catch "";
+    }
+    return std.fmt.allocPrint(allocator, "{d}.{s}{s}", .{ int_part, buf[0..pos], unit }) catch "";
 }

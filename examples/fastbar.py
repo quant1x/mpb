@@ -10,6 +10,8 @@ wall time ``elapsed`` reports.
 
 from mpb import ProgressBar
 
+from .support import debug_duration
+
 
 def many_units_of_easy_work(count: int, label: str) -> None:
     pb = ProgressBar(count)
@@ -20,7 +22,7 @@ def many_units_of_easy_work(count: int, label: str) -> None:
         pb.inc(1)
     pb.finish()
 
-    print(f"[{label}] Sum ({total}) calculated in {pb.elapsed():.6f}s")
+    print(f"[{label}] Sum ({total}) calculated in {debug_duration(pb.elapsed())}")
 
 
 def main() -> None:

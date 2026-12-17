@@ -167,6 +167,9 @@ func (p *ProgressBar) tick(now time.Time) {
 	p.state.Tick(now)
 }
 
+// Tick advances the tick counter and draws once (no-op with a steady ticker).
+func (p *ProgressBar) Tick() { p.tick(time.Now()) }
+
 // Message 返回当前消息。
 func (p *ProgressBar) Message() string { return p.state.Message() }
 

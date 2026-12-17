@@ -8,7 +8,6 @@ package main
 
 import (
 	"fmt"
-	"math/rand"
 	"strings"
 	"time"
 
@@ -44,7 +43,7 @@ type action struct {
 //   - 全填满且元素全加完 → 结束
 //   - 无空位可推进        → 加一条新的进度条
 //   - 否则               → 随机挑一条还没满的推进
-func getAction(tree *[]*Elem) (action, bool) {
+func getAction(rng *exampleRng, tree *[]*Elem) (action, bool) {
 	list := *tree
 	elemLen := uint64(len(elements))
 	listLen := uint64(len(list))
@@ -63,24 +62,21 @@ func getAction(tree *[]*Elem) (action, bool) {
 	}
 
 	for {
-		k := rand.Intn(17)
+		k := rng.rangeU64(0, 17)
 		if k == 0 && listLen < elemLen {
 			return action{addProgressBar: true, idx: len(list)}, true
 		}
 		if listLen == 0 {
-			// 不可达：走到这里说明 sumFree > 0，树必然非空。留个兜底防除零。
-			return action{addProgressBar: true, idx: 0}, true
+			continue
 		}
-		l := k % int(listLen)
+		l := k % listLen
 		if list[l].progressBar.Position() < *list[l].progressBar.Length() {
-			return action{addProgressBar: false, idx: l}, true
+			return action{addProgressBar: false, idx: int(l)}, true
 		}
 	}
 }
 
 func runMultiTree() {
-	rand.Seed(time.Now().UnixNano())
-
 	mp := mpb.NewMultiProgress()
 	styMain, err := mpb.ProgressStyleWithTemplate("{bar:40.green/yellow} {pos:>4}/{len:4}")
 	if err != nil {
@@ -102,12 +98,12 @@ func runMultiTree() {
 	}
 
 	tree := make([]*Elem, 0, len(elements))
+	rng := newExampleRng(0xA11CE)
+	pbMain.Tick()
 
-	// Rust 起了一个线程再立刻 join，等价于顺序执行；Go 直接在主 goroutine 里跑。
-	pbMain.ForceDraw() // Rust: pb_main.tick()
 	for {
 		time.Sleep(15 * time.Millisecond)
-		act, ok := getAction(&tree)
+		act, ok := getAction(rng, &tree)
 		if !ok {
 			// all elements were exhausted
 			pbMain.Finish()
@@ -117,7 +113,6 @@ func runMultiTree() {
 			elem := elements[act.idx]
 			pb := mp.Insert(uint(elem.index+1), elem.progressBar)
 			pb.SetMessage(strings.Repeat("  ", elem.indent) + "  " + elem.key)
-			// Rust: tree.lock().unwrap().insert(elem.index, elem)
 			tree = append(tree, nil)
 			copy(tree[elem.index+1:], tree[elem.index:])
 			tree[elem.index] = elem

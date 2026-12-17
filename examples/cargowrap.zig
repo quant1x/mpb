@@ -1,28 +1,11 @@
 // Copyright (C) 2026 Quant1X <wangfengxy@sina.cn>
 // SPDX-License-Identifier: MIT
 
-//! Spinner + message updates while a build tool streams its output.
-//!
-//! The Rust example reads `cargo build --release` from a pipe. Spawning a
-//! nested build from an example would recurse into this build, so the output
-//! stream is replayed here; the progress-bar handling is identical.
+//! Spinner + message updates while `cargo build --release` streams stderr.
 
 const std = @import("std");
 const u = @import("util.zig");
 const mpb = u.mpb;
-
-const LINES = [_][]const u8{
-    "   Compiling proc-macro2 v1.0.55",
-    "   Compiling unicode-ident v1.0.8",
-    "   Compiling quote v1.0.26",
-    "   Compiling syn v2.0.10",
-    "   Compiling libc v0.2.140",
-    "   Compiling cfg-if v1.0.0",
-    "   Compiling once_cell v1.17.1",
-    "   Compiling console v0.15.5",
-    "   Compiling indicatif v0.17.3",
-    "    Finished release [optimized] target(s) in 12.34s",
-};
 
 pub fn run(io: std.Io) !void {
     const started = mpb.util.nowNs();
@@ -37,12 +20,22 @@ pub fn run(io: std.Io) !void {
     style.tickChars("/|\\- ");
     pb.setStyle(style);
 
-    for (LINES) |line| {
+    var child = try std.process.spawn(io, .{
+        .argv = &.{ "cargo", "build", "--release" },
+        .stderr = .pipe,
+    });
+    defer child.kill(io);
+
+    const stderr = child.stderr orelse unreachable;
+    var buffer: [4096]u8 = undefined;
+    var reader = stderr.readerStreaming(io, &buffer);
+    while (true) {
+        const line = (reader.interface.takeDelimiter('\n') catch |err| return err) orelse break;
         const stripped = std.mem.trim(u8, line, " \t\r\n");
         if (stripped.len > 0) pb.setMessage(stripped);
         pb.tick();
-        u.sleepMs(io, 120);
     }
+    _ = try child.wait(io);
 
     pb.finishAndClear();
     u.printFmt(io, "Done in {s}", .{mpb.format.humanDuration(u.allocator, mpb.util.nowNs() - started, false)});

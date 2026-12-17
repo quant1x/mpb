@@ -2,12 +2,11 @@
 // SPDX-License-Identifier: MIT
 
 // 对应上游 examples/cargo.rs：模仿 cargo 编译时的输出（并不真的调用 cargo）。
-// 4 个「worker」并发地取 crate 列表，主线程负责画进度条与打 Compiling 行。
+// 4 个 worker 并发地取 crate 列表并直接更新共享进度条。
 package main
 
 import (
 	"fmt"
-	"math/rand"
 	"os"
 	"strings"
 	"sync"
@@ -67,7 +66,6 @@ func termWidth() int {
 }
 
 func runCargo() {
-	rand.Seed(time.Now().UnixNano())
 	start := time.Now()
 
 	// mimic cargo progress bar although it behaves a bit different
@@ -86,77 +84,57 @@ func runCargo() {
 	pb.SetStyle(sty)
 	pb.SetPrefix("Building")
 
-	// crates to be iterated but not exactly a tree
-	var mu sync.Mutex
-	next := 0
-	nextCrate := func() (crate, bool) {
-		mu.Lock()
-		defer mu.Unlock()
-		if next >= len(crates) {
-			return crate{}, false
-		}
-		c := crates[next]
-		next++
-		return c, true
-	}
+	var (
+		mu         sync.Mutex
+		next       int
+		processing = [numCPUs]int{-1, -1, -1, -1}
+		rng        = newExampleRng(0xC0FFEE)
+	)
 
-	type message struct {
-		worker  int
-		current crate
-		has     bool
-	}
-	// Rust 的 mpsc 是无界通道；Go 给足够缓冲，避免 worker 卡在发送上。
-	rx := make(chan message, len(crates)+numCPUs)
-
-	// process in another thread
-	for n := 0; n < numCPUs; n++ {
-		go func(n int) {
+	var wg sync.WaitGroup
+	for slot := 0; slot < numCPUs; slot++ {
+		wg.Add(1)
+		go func(slot int) {
+			defer wg.Done()
 			for {
-				c, ok := nextCrate()
-				// notify main thread if n thread is processing a crate
-				rx <- message{worker: n, current: c, has: ok}
-				if !ok {
-					return
+				mu.Lock()
+				if next >= len(crates) {
+					mu.Unlock()
+					break
 				}
+				index := next
+				next++
+				processing[slot] = index
+
+				names := make([]string, 0, numCPUs)
+				for _, current := range processing {
+					if current >= 0 {
+						names = append(names, crates[current].name)
+					}
+				}
+
 				// last compile and linking is always slow, let's mimic that
-				if c == crates[len(crates)-1] {
-					time.Sleep(time.Duration(1000+rand.Intn(1000)) * time.Millisecond)
+				var wait uint64
+				if index+1 == len(crates) {
+					wait = rng.rangeU64(1000, 2000)
 				} else {
-					time.Sleep(time.Duration(250+rand.Intn(750)) * time.Millisecond)
+					wait = rng.rangeU64(250, 1000)
 				}
+				mu.Unlock()
+
+				pb.SetMessage(strings.Join(names, ", "))
+				current := crates[index]
+				pb.Println(fmt.Sprintf("%s %s %s",
+					greenBold(fmt.Sprintf("%12s", "Compiling")), current.name, current.version))
+				time.Sleep(time.Duration(wait) * time.Millisecond)
+				pb.Inc(1)
 			}
-		}(n)
+		}(slot)
 	}
+	wg.Wait()
 
-	// do progress drawing in main thread
-	processing := make([]*crate, numCPUs)
-	finished := 0
-	for finished < numCPUs {
-		m := <-rx
-		if !m.has {
-			processing[m.worker] = nil
-			finished++
-			continue
-		}
-		current := m.current
-		processing[m.worker] = &current
-
-		names := make([]string, 0, numCPUs)
-		for _, p := range processing {
-			if p != nil {
-				names = append(names, p.name)
-			}
-		}
-		pb.SetMessage(strings.Join(names, ", "))
-
-		// crate is being built
-		pb.Println(fmt.Sprintf("%s %s %s",
-			greenBold(fmt.Sprintf("%12s", "Compiling")), current.name, current.version))
-		pb.Inc(1)
-	}
 	pb.FinishAndClear()
 
-	// compilation is finished
 	fmt.Printf("%s dev [unoptimized + debuginfo] target(s) in %s\n",
 		greenBold(fmt.Sprintf("%12s", "Finished")), mpb.HumanDuration(time.Since(start)))
 }

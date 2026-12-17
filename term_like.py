@@ -169,6 +169,20 @@ class StdTerm:
                 pass
 
 
+def wants_emoji() -> bool:
+    """当前平台与语言环境是否适合输出 Emoji。"""
+    if sys.platform == "darwin":
+        return True
+    if sys.platform.startswith("win"):
+        return "WT_SESSION" in os.environ
+    return os.environ.get("LANG", "").upper().endswith("UTF-8")
+
+
+def emoji_or_fallback(emoji: str, fallback: str) -> str:
+    """按 :func:`wants_emoji` 在 Emoji 与纯文本回退间二选一。"""
+    return emoji if wants_emoji() else fallback
+
+
 def enable_console() -> None:
     """在 Windows 控制台上打开 ANSI/VT 序列处理。
 

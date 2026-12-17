@@ -6,11 +6,10 @@
 //  2. ProgressCount(slice, n) —— 显式指定元素个数
 //  3. ProgressWithSlice(slice, pb) —— 用自定义样式的进度条
 //
-// 取完元素时迭代器会按样式里的完成行为收尾（默认 FinishUsingStyle）。
+// 取完元素时迭代器会按样式里的完成行为收尾（默认 FinishUsingStyle / AndClear）。
 package main
 
 import (
-	"fmt"
 	"time"
 
 	"github.com/quant1x/mpb"
@@ -52,5 +51,4 @@ func runIterator() {
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	fmt.Println("done")
 }

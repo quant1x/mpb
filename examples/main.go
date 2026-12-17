@@ -66,7 +66,7 @@ func main() {
 	case "morebars":
 		runMorebars()
 	case "multi":
-		runMulti(args)
+		runMulti()
 	case "multi-tree":
 		runMultiTree()
 	case "multi-tree-ext":

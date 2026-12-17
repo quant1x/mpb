@@ -7,7 +7,7 @@ const mpb = u.mpb;
 
 const StyleSpec = struct { prefix: []const u8, chars: []const u8, color: []const u8 };
 
-const styles = [_]StyleSpec{
+const STYLES = [_]StyleSpec{
     .{ .prefix = "Rough bar:", .chars = "█  ", .color = "red" },
     .{ .prefix = "Fine bar: ", .chars = "█▉▊▋▌▍▎▏  ", .color = "yellow" },
     .{ .prefix = "Vertical: ", .chars = "█▇▆▅▄▃▂▁  ", .color = "green" },
@@ -15,20 +15,29 @@ const styles = [_]StyleSpec{
     .{ .prefix = "Blocky:   ", .chars = "█▛▌▖  ", .color = "magenta" },
 };
 
+fn barWorker(io: std.Io, bar_handle: mpb.ProgressBar, seed: u64) void {
+    var bar = bar_handle;
+    defer bar.deinit();
+
+    var rng = u.Rng.init(seed);
+    const wait = rng.range(10, 30);
+    var i: u64 = 0;
+    while (i < 512) : (i += 1) {
+        u.sleepMs(io, wait);
+        bar.inc(1);
+        const percent = std.fmt.allocPrint(u.allocator, "{d:>3}%", .{100 * i / 512}) catch "";
+        bar.setMessage(percent);
+    }
+    bar.finishWithMessage("100%");
+}
+
 pub fn run(io: std.Io) !void {
     var mp = mpb.MultiProgress.init();
     defer mp.deinit();
 
-    var bars: [styles.len]mpb.ProgressBar = undefined;
-    var created: usize = 0;
-    defer {
-        for (bars[0..created]) |*bar| bar.deinit();
-    }
-
-    for (styles, 0..) |spec, i| {
+    var bars: [STYLES.len]mpb.ProgressBar = undefined;
+    for (STYLES, 0..) |spec, i| {
         bars[i] = mp.add(mpb.ProgressBar.new(512));
-        created += 1;
-
         const template = std.fmt.allocPrint(
             u.allocator,
             "{{prefix:.bold}}▕{{bar:.{s}}}▏{{msg}}",
@@ -39,17 +48,13 @@ pub fn run(io: std.Io) !void {
         bars[i].setStyle(style);
         bars[i].setPrefix(spec.prefix);
     }
-
-    var rng = u.Rng.init(0x5EED);
-    var i: usize = 0;
-    while (i < 512) : (i += 1) {
-        for (bars) |bar| {
-            u.sleepMs(io, rng.range(2, 5));
-            bar.inc(1);
-            const percent = std.fmt.allocPrint(u.allocator, "{d:>3}%", .{100 * i / 512}) catch "";
-            bar.setMessage(percent);
-        }
+    defer {
+        for (&bars) |*bar| bar.deinit();
     }
 
-    for (&bars) |*bar| bar.finishWithMessage("100%");
+    var threads: [STYLES.len]std.Thread = undefined;
+    for (&bars, 0..) |*bar, i| {
+        threads[i] = try std.Thread.spawn(.{}, barWorker, .{ io, bar.clone(), 0x1000 + i });
+    }
+    for (threads) |thread| thread.join();
 }

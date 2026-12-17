@@ -7,7 +7,6 @@ package main
 
 import (
 	"fmt"
-	"math/rand"
 	"sync"
 	"time"
 
@@ -34,15 +33,6 @@ var commands = []string{
 	"make test",
 }
 
-// Rust 里 Emoji 在非 emoji 终端会退化成 ASCII；这里直接写字面量。
-const (
-	lookingGlass = "🔍  "
-	truck        = "🚚  "
-	clip         = "🔗  "
-	paper        = "📃  "
-	sparkle      = "✨ "
-)
-
 // style(...).bold().dim() —— console 的粗体+暗色，Go 侧直接写 ANSI。
 func boldDim(s string) string { return "\x1b[1;2m" + s + "\x1b[0m" }
 
@@ -56,8 +46,15 @@ func frames(s string) []string {
 }
 
 func runYarnish() {
-	rand.Seed(time.Now().UnixNano())
+	rng := newExampleRng(0x7A11)
 	started := time.Now()
+
+	lookingGlass := mpb.EmojiOrFallback("🔍  ", "")
+	truck := mpb.EmojiOrFallback("🚚  ", "")
+	clip := mpb.EmojiOrFallback("🔗  ", "")
+	paper := mpb.EmojiOrFallback("📃  ", "")
+	sparkle := mpb.EmojiOrFallback("✨ ", ":-)")
+
 	spinnerStyle, err := mpb.ProgressStyleWithTemplate("{prefix:.bold.dim} {spinner} {wide_msg}")
 	if err != nil {
 		panic(err)
@@ -81,22 +78,23 @@ func runYarnish() {
 	m := mpb.NewMultiProgress()
 	var wg sync.WaitGroup
 	for i := 0; i < 4; i++ {
-		count := 30 + rand.Intn(50)
-		bar := m.Add(mpb.New(uint64(count)))
+		count := rng.rangeU64(30, 80)
+		bar := m.Add(mpb.New(count))
 		bar.SetStyle(spinnerStyle)
 		bar.SetPrefix(fmt.Sprintf("[%d/?]", i+1))
 		wg.Add(1)
-		go func() {
+		go func(i int, count uint64, bar *mpb.ProgressBar) {
 			defer wg.Done()
-			pkg := packages[rand.Intn(len(packages))]
-			for j := 0; j < count; j++ {
-				cmd := commands[rand.Intn(len(commands))]
-				time.Sleep(time.Duration(25+rand.Intn(175)) * time.Millisecond)
+			local := newExampleRng(0x1000 + uint64(i))
+			pkg := pickOf(local, packages)
+			for j := uint64(0); j < count; j++ {
+				cmd := pickOf(local, commands)
+				time.Sleep(time.Duration(local.rangeU64(25, 200)) * time.Millisecond)
 				bar.SetMessage(fmt.Sprintf("%s: %s", pkg, cmd))
 				bar.Inc(1)
 			}
 			bar.FinishWithMessage("waiting...")
-		}()
+		}(i, count, bar)
 	}
 	wg.Wait()
 	if err := m.Clear(); err != nil {

@@ -3,14 +3,15 @@
 
 // 对应上游 examples/yarnish.rs：模拟 yarn 安装的四段式输出。
 #include <chrono>
+#include <cstdint>
 #include <iostream>
 #include <memory>
-#include <random>
 #include <string>
 #include <thread>
 #include <vector>
 
 #include "mpb.h"
+#include "support.h"
 
 namespace {
 
@@ -40,8 +41,18 @@ namespace {
 
     std::vector<std::string> frames(const std::string &text) {
         std::vector<std::string> out;
-        for (char c : text)
-            out.emplace_back(1, c);
+        for (std::size_t i = 0; i < text.size();) {
+            const auto  byte   = static_cast<unsigned char>(text[i]);
+            std::size_t length = 1;
+            if ((byte & 0xE0) == 0xC0)
+                length = 2;
+            else if ((byte & 0xF0) == 0xE0)
+                length = 3;
+            else if ((byte & 0xF8) == 0xF0)
+                length = 4;
+            out.push_back(text.substr(i, length));
+            i += length;
+        }
         return out;
     }
 
@@ -51,13 +62,21 @@ int run_yarnish(int argc, char **argv) {
     (void)argc;
     (void)argv;
     using namespace std::chrono_literals;
-    const auto started       = std::chrono::steady_clock::now();
-    auto       spinner_style = mpb::progress_style_with_template("{prefix:.bold.dim} {spinner} {wide_msg}");
-    spinner_style            = spinner_style.with_tick_strings(frames("⠁⠂⠄⡀⢀⠠⠐⠈ "));
+    examples::Rng rng(0x7A11);
+    const auto    started = std::chrono::steady_clock::now();
 
-    std::cout << bold_dim("[1/4]") << " 🔍  Resolving packages...\n";
-    std::cout << bold_dim("[2/4]") << " 🚚  Fetching packages...\n";
-    std::cout << bold_dim("[3/4]") << " 🔗  Linking dependencies...\n";
+    const std::string looking_glass = mpb::emoji_or_fallback("🔍  ", "");
+    const std::string truck         = mpb::emoji_or_fallback("🚚  ", "");
+    const std::string clip          = mpb::emoji_or_fallback("🔗  ", "");
+    const std::string paper         = mpb::emoji_or_fallback("📃  ", "");
+    const std::string sparkle       = mpb::emoji_or_fallback("✨ ", ":-)");
+
+    auto spinner_style = mpb::progress_style_with_template("{prefix:.bold.dim} {spinner} {wide_msg}");
+    spinner_style      = spinner_style.with_tick_strings(frames("⠁⠂⠄⡀⢀⠠⠐⠈ "));
+
+    std::cout << bold_dim("[1/4]") << ' ' << looking_glass << "Resolving packages...\n";
+    std::cout << bold_dim("[2/4]") << ' ' << truck << "Fetching packages...\n";
+    std::cout << bold_dim("[3/4]") << ' ' << clip << "Linking dependencies...\n";
 
     constexpr int deps = 1232;
     auto          pb   = mpb::ProgressBar::make(deps);
@@ -67,24 +86,22 @@ int run_yarnish(int argc, char **argv) {
     }
     pb->finish_and_clear();
 
-    std::cout << bold_dim("[4/4]") << " 📃  Building fresh packages...\n";
+    std::cout << bold_dim("[4/4]") << ' ' << paper << "Building fresh packages...\n";
 
     auto                     multi = mpb::MultiProgress::default_instance();
-    std::mt19937             rng(std::random_device{}());
     std::vector<std::thread> threads;
     for (int i = 0; i < 4; ++i) {
-        const int count = 30 + static_cast<int>(rng() % 50);
-        auto      bar   = multi->add(mpb::ProgressBar::make(count));
+        const auto count = static_cast<int>(rng.range(30, 80));
+        auto       bar   = multi->add(mpb::ProgressBar::make(count));
         bar->set_style(spinner_style);
         bar->set_prefix("[" + std::to_string(i + 1) + "/?]");
 
-        const unsigned seed = static_cast<unsigned>(rng());
-        threads.emplace_back([bar, count, seed]() mutable {
-            std::mt19937 local(seed);
-            const auto   package = packages[local() % packages.size()];
+        threads.emplace_back([bar, count, index = i] {
+            examples::Rng local(0x1000 + static_cast<std::uint64_t>(index));
+            const auto    package = local.pick(packages);
             for (int j = 0; j < count; ++j) {
-                const auto command = commands[local() % commands.size()];
-                mpb::sleep_for(std::chrono::milliseconds(25 + static_cast<int>(local() % 175)));
+                const auto command = local.pick(commands);
+                mpb::sleep_for(std::chrono::milliseconds(local.range(25, 200)));
                 bar->set_message(package + ": " + command);
                 bar->inc(1);
             }
@@ -95,9 +112,7 @@ int run_yarnish(int argc, char **argv) {
         thread.join();
     multi->clear();
 
-    std::cout << "✨  Done in "
-              << mpb::human_duration(
-                     std::chrono::duration_cast<mpb::Duration>(std::chrono::steady_clock::now() - started))
-              << '\n';
+    const auto elapsed = std::chrono::duration_cast<mpb::Duration>(std::chrono::steady_clock::now() - started);
+    std::cout << sparkle << " Done in " << mpb::human_duration(elapsed) << '\n';
     return 0;
 }

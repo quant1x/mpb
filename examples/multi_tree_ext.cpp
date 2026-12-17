@@ -8,12 +8,11 @@
 #include <iostream>
 #include <memory>
 #include <optional>
-#include <random>
 #include <string>
-#include <thread>
 #include <vector>
 
 #include "mpb.h"
+#include "support.h"
 
 namespace {
 
@@ -60,7 +59,7 @@ namespace {
     Action get_action(const std::vector<std::shared_ptr<Item>> &items,
                       std::size_t                               elem_index,
                       const std::vector<Elem>                  &elements,
-                      std::mt19937                             &rng,
+                      examples::Rng                            &rng,
                       std::size_t                              &next_elem_index) {
         std::vector<std::size_t> uncompleted;
         for (std::size_t i = 0; i < items.size(); ++i) {
@@ -69,9 +68,9 @@ namespace {
             }
         }
 
-        const int k = static_cast<int>(rng() % 16);
+        const auto k = rng.range(0, 16);
         if ((k > 0 || (k == 0 && elem_index == elements.size())) && !uncompleted.empty()) {
-            const std::size_t index = uncompleted[rng() % uncompleted.size()];
+            const std::size_t index = uncompleted[static_cast<std::size_t>(rng.range(0, uncompleted.size()))];
             next_elem_index         = elem_index;
             return Action{Action::Kind::inc, index};
         }
@@ -130,8 +129,8 @@ int run_multi_tree_ext(int argc, char **argv) {
 
     std::vector<std::shared_ptr<Item>> items;
     std::size_t                        elem_index = 0;
-    std::mt19937                       rng(std::random_device{}());
-    main_bar->force_draw();
+    examples::Rng                      rng(0xBEEF);
+    main_bar->tick();
 
     while (true) {
         const auto action = get_action(items, elem_index, elements, rng, elem_index);

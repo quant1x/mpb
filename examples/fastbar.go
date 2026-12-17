@@ -22,7 +22,7 @@ func manyUnitsOfEasyWork(n uint64, label string) {
 	}
 	pb.Finish()
 
-	fmt.Printf("[%s] Sum (%d) calculated in %v\n", label, sum, pb.Elapsed())
+	fmt.Printf("[%s] Sum (%d) calculated in %s\n", label, sum, debugDuration(pb.Elapsed()))
 }
 
 func runFastbar() {

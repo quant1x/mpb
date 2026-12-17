@@ -69,8 +69,9 @@ pub fn run(io: std.Io) !void {
 
     pb.finishAndClear();
 
-    const finished = mpb.style.applyStyle("Finished", "green.bold");
-    u.printFmt(io, "{s:>12} dev [unoptimized + debuginfo] target(s) in {s}", .{
+    const finished_label = std.fmt.allocPrint(u.allocator, "{s:>12}", .{"Finished"}) catch "";
+    const finished = mpb.style.applyStyle(finished_label, "green.bold");
+    u.printFmt(io, "{s} dev [unoptimized + debuginfo] target(s) in {s}", .{
         finished, mpb.format.humanDuration(u.allocator, mpb.util.nowNs() - start, false),
     });
 }
@@ -113,8 +114,9 @@ fn worker(io: std.Io, bar_handle: mpb.ProgressBar, shared: *Shared, slot: usize)
 
         bar.setMessage(message.items);
 
-        const compiling = mpb.style.applyStyle("Compiling", "green.bold");
-        const line = std.fmt.allocPrint(u.allocator, "{s:>12} {s} {s}", .{
+        const compiling_label = std.fmt.allocPrint(u.allocator, "{s:>12}", .{"Compiling"}) catch "";
+        const compiling = mpb.style.applyStyle(compiling_label, "green.bold");
+        const line = std.fmt.allocPrint(u.allocator, "{s} {s} {s}", .{
             compiling, CRATES[index].name, CRATES[index].version,
         }) catch "";
         bar.println(line);

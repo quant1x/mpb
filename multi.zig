@@ -172,6 +172,7 @@ pub const MultiState = struct {
             return;
         };
         const draw_state = drawable.state();
+        draw_state.state.alignment = self.alignment;
 
         if (extra_lines) |lines| {
             for (lines) |line| draw_state.state.append(line);

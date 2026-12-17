@@ -115,6 +115,10 @@ class ProgressBar:
             return
         self.state.tick(now)
 
+    def tick(self) -> None:
+        """Advance the tick counter and draw once (no-op with a steady ticker)."""
+        self._tick(time.monotonic())
+
     # -- status ---------------------------------------------------------------
 
     def is_hidden(self) -> bool:

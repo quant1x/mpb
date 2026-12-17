@@ -21,8 +21,7 @@ func runMorebars() {
 	pb.SetStyle(sty)
 
 	// make sure we show up at all.  otherwise no rendering event.
-	// Rust 这里是 pb.tick()；Go 的 tick 未导出，用 ForceDraw 强制出一帧。
-	pb.ForceDraw()
+	pb.Tick()
 	for i := 0; i < 5; i++ {
 		pb2 := m.Add(mpb.New(128))
 		pb2.SetStyle(sty)

@@ -90,7 +90,7 @@ pub fn main(init: std.process.Init) !void {
     if (std.mem.eql(u8, name, "iterator")) return iterator.run(init.io);
     if (std.mem.eql(u8, name, "long_spinner")) return long_spinner.run(init.io);
     if (std.mem.eql(u8, name, "tokio")) return tokio.run(init.io);
-    if (std.mem.eql(u8, name, "yarnish")) return yarnish.run(init.io);
+    if (std.mem.eql(u8, name, "yarnish")) return yarnish.run(init.io, init.environ_map);
 
     usage();
 }

@@ -4,15 +4,15 @@
 
 """Progress updates interleaved with log lines (port of ``examples/log.rs``)."""
 
-import time
-
 from mpb import ProgressBar
+
+from .support import sleep_ms
 
 
 def main() -> None:
     pb = ProgressBar(100)
     for i in range(100):
-        time.sleep(0.025)
+        sleep_ms(25)
         pb.println(f"[+] finished #{i}")
         pb.inc(1)
     pb.finish_with_message("done")

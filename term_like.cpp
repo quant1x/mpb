@@ -224,6 +224,30 @@ namespace mpb {
         return std::make_shared<StdTerm>(out, fd, buffered, tty);
     }
 
+    bool wants_emoji() {
+#if defined(__APPLE__)
+        return true;
+#elif defined(_WIN32)
+        return std::getenv("WT_SESSION") != nullptr;
+#else
+        const char *lang = std::getenv("LANG");
+        if (lang == nullptr) {
+            return false;
+        }
+        std::string upper(lang);
+        for (char &ch : upper) {
+            if (ch >= 'a' && ch <= 'z') {
+                ch = static_cast<char>(ch - 'a' + 'A');
+            }
+        }
+        return upper.size() >= 5 && upper.compare(upper.size() - 5, 5, "UTF-8") == 0;
+#endif
+    }
+
+    std::string emoji_or_fallback(std::string_view emoji, std::string_view fallback) {
+        return wants_emoji() ? std::string(emoji) : std::string(fallback);
+    }
+
     bool is_dumb() {
         if (const char *term = std::getenv("TERM"); term != nullptr) {
             return std::string(term) == "dumb";

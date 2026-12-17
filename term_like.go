@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime"
+	"strings"
 	"sync"
 
 	termpkg "golang.org/x/term"
@@ -252,4 +254,25 @@ func (t *StdTerm) writeThrough(s string) error {
 	}
 	_, err := io.WriteString(t.w, s)
 	return err
+}
+
+// WantsEmoji 当前平台与语言环境是否适合输出 Emoji。
+func WantsEmoji() bool {
+	switch runtime.GOOS {
+	case "darwin":
+		return true
+	case "windows":
+		_, ok := os.LookupEnv("WT_SESSION")
+		return ok
+	default:
+		return strings.HasSuffix(strings.ToUpper(os.Getenv("LANG")), "UTF-8")
+	}
+}
+
+// EmojiOrFallback 按 WantsEmoji 在 Emoji 与纯文本回退间二选一。
+func EmojiOrFallback(emoji string, fallback string) string {
+	if WantsEmoji() {
+		return emoji
+	}
+	return fallback
 }

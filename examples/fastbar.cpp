@@ -4,10 +4,10 @@
 // 对应上游 examples/fastbar.rs：极大量、极快的更新，用来看限速与耗时。
 #include <chrono>
 #include <cstdint>
-#include <iomanip>
 #include <iostream>
 
 #include "mpb.h"
+#include "support.h"
 
 namespace {
 
@@ -19,8 +19,8 @@ namespace {
             pb->inc(1);
         }
         pb->finish();
-        std::cout << '[' << label << "] Sum (" << sum << ") calculated in " << std::fixed << std::setprecision(6)
-                  << std::chrono::duration<double>(pb->elapsed()).count() << "s\n";
+        std::cout << '[' << label << "] Sum (" << sum << ") calculated in " << examples::debug_duration(pb->elapsed())
+                  << '\n';
     }
 
 }  // namespace

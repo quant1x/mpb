@@ -53,7 +53,7 @@ func runCargoWrap() {
 		if line != "" {
 			pb.SetMessage(line)
 		}
-		pb.ForceDraw() // Rust: pb.tick()
+		pb.Tick()
 	}
 	_ = cmd.Wait()
 

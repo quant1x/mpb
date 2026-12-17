@@ -6,12 +6,11 @@
 #include <iostream>
 #include <memory>
 #include <optional>
-#include <random>
 #include <string>
-#include <thread>
 #include <vector>
 
 #include "mpb.h"
+#include "support.h"
 
 namespace {
 
@@ -38,7 +37,7 @@ namespace {
 
     std::optional<std::pair<bool, std::size_t>> get_action(const std::vector<std::shared_ptr<Elem>> &tree,
                                                            const std::vector<std::shared_ptr<Elem>> &elements,
-                                                           std::mt19937                             &rng) {
+                                                           examples::Rng                            &rng) {
         std::int64_t total_free = 0;
         for (const auto &elem : tree) {
             const auto length = elem->bar->length().value_or(0);
@@ -52,12 +51,12 @@ namespace {
         }
 
         while (true) {
-            const int k = static_cast<int>(rng() % 17);
+            const auto k = rng.range(0, 17);
             if (k == 0 && tree.size() < elements.size()) {
                 return std::make_pair(true, tree.size());
             }
             if (tree.empty()) {
-                return std::make_pair(true, 0);
+                continue;
             }
             const std::size_t index = static_cast<std::size_t>(k) % tree.size();
             const auto        bar   = tree[index]->bar;
@@ -97,8 +96,8 @@ int run_multi_tree(int argc, char **argv) {
     }
 
     std::vector<std::shared_ptr<Elem>> tree;
-    std::mt19937                       rng(std::random_device{}());
-    main_bar->force_draw();
+    examples::Rng                      rng(0xA11CE);
+    main_bar->tick();
 
     while (true) {
         mpb::sleep_for(15ms);

@@ -6,7 +6,7 @@
 
 用法::
 
-    python -m examples <example> [args...]
+    python -m mpb.examples <example> [args...]
 
 每个示例的实现是 ``examples/<name>.py``，目录名中的连字符映射为下划线。
 """
@@ -41,7 +41,7 @@ EXAMPLES = [
 
 def _usage() -> None:
     names = "\n".join("  " + name for name in sorted(EXAMPLES))
-    sys.stderr.write("usage: python -m examples <example> [args...]\n")
+    sys.stderr.write("usage: python -m mpb.examples <example> [args...]\n")
     sys.stderr.write("examples:\n" + names + "\n")
 
 
@@ -58,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
         _usage()
         return 2
 
-    module = importlib.import_module(f"examples.{name.replace('-', '_')}")
+    module = importlib.import_module(f"{__package__}.{name.replace('-', '_')}")
     old_argv = sys.argv
     sys.argv = [old_argv[0], *args[1:]]
     try:

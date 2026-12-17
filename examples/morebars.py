@@ -4,9 +4,9 @@
 
 """One overall bar tracking many child bars (``examples/morebars.rs``)."""
 
-import time
-
 from mpb import MultiProgress, ProgressBar, progress_style_with_template
+
+from .support import sleep_ms
 
 
 def main() -> None:
@@ -17,13 +17,13 @@ def main() -> None:
     overall.set_style(style)
 
     # Make sure we show up at all; otherwise no rendering event happens.
-    overall.force_draw()
+    overall.tick()
 
     for _ in range(5):
         child = mp.add(ProgressBar(128))
         child.set_style(style)
         for _ in range(128):
-            time.sleep(0.005)
+            sleep_ms(5)
             child.inc(1)
         child.finish()
         overall.inc(1)

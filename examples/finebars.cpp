@@ -3,15 +3,16 @@
 
 // 对应上游 examples/finebars.rs：5 条不同粒度/颜色的进度条并行推进。
 #include <chrono>
+#include <cstdint>
 #include <iomanip>
 #include <memory>
-#include <random>
 #include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
 
 #include "mpb.h"
+#include "support.h"
 
 int run_finebars(int argc, char **argv) {
     (void)argc;
@@ -30,20 +31,20 @@ int run_finebars(int argc, char **argv) {
         {"Blocky:   ", "█▛▌▖  ", "magenta"},
     };
 
-    auto                               multi = mpb::MultiProgress::default_instance();
-    std::vector<std::thread>           threads;
-    std::mt19937                       rng(std::random_device{}());
-    std::uniform_int_distribution<int> delay(10, 30);
+    auto                     multi = mpb::MultiProgress::default_instance();
+    std::vector<std::thread> threads;
 
-    for (const auto &spec : styles) {
-        auto pb    = multi->add(mpb::ProgressBar::make(512));
+    for (std::size_t index = 0; index < styles.size(); ++index) {
+        const auto &spec = styles[index];
+        auto        pb   = multi->add(mpb::ProgressBar::make(512));
         auto style = mpb::progress_style_with_template(std::string("{prefix:.bold}▕{bar:.") + spec.color + "}▏{msg}");
         style.set_progress_chars(spec.chars);
         pb->set_style(std::move(style));
         pb->set_prefix(spec.prefix);
 
-        const auto wait = std::chrono::milliseconds(delay(rng));
-        threads.emplace_back([pb, wait] {
+        threads.emplace_back([pb, seed = 0x1000 + static_cast<std::uint64_t>(index)] {
+            examples::Rng rng(seed);
+            const auto    wait = std::chrono::milliseconds(rng.range(10, 30));
             for (int i = 0; i < 512; ++i) {
                 mpb::sleep_for(wait);
                 pb->inc(1);

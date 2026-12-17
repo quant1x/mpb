@@ -4,39 +4,39 @@
 
 """Five independently advancing bars (port of ``examples/finebars.rs``)."""
 
-import random
 import threading
-import time
 
 from mpb import MultiProgress, ProgressBar, progress_style_with_template
 
+from .support import Rng, sleep_ms
+
+STYLES = [
+    ("Rough bar:", "█  ", "red"),
+    ("Fine bar: ", "█▉▊▋▌▍▎▏  ", "yellow"),
+    ("Vertical: ", "█▇▆▅▄▃▂▁  ", "green"),
+    ("Fade in:  ", "█▓▒░  ", "blue"),
+    ("Blocky:   ", "█▛▌▖  ", "magenta"),
+]
+
 
 def main() -> None:
-    styles = [
-        ("Rough bar:", "█  ", "red"),
-        ("Fine bar: ", "█▉▊▋▌▍▎▏  ", "yellow"),
-        ("Vertical: ", "█▇▆▅▄▃▂▁  ", "green"),
-        ("Fade in:  ", "█▓▒░  ", "blue"),
-        ("Blocky:   ", "█▛▌▖  ", "magenta"),
-    ]
-
     mp = MultiProgress()
     threads: list[threading.Thread] = []
 
-    for prefix, chars, color in styles:
+    for index, (prefix, chars, color) in enumerate(STYLES):
         pb = mp.add(ProgressBar(512))
         style = progress_style_with_template(f"{{prefix:.bold}}▕{{bar:.{color}}}▏{{msg}}")
         style.set_progress_chars(chars)
         pb.set_style(style)
         pb.set_prefix(prefix)
 
-        wait = random.uniform(0.01, 0.03)
-
-        def work(bar: ProgressBar = pb, delay: float = wait) -> None:
+        def work(bar: ProgressBar = pb, seed: int = 0x1000 + index) -> None:
+            rng = Rng(seed)
+            wait = rng.range(10, 30)
             for i in range(512):
-                time.sleep(delay)
+                sleep_ms(wait)
                 bar.inc(1)
-                bar.set_message(f"{100 * i / 512:3.0f}%")
+                bar.set_message(f"{100 * i // 512:3d}%")
             bar.finish_with_message("100%")
 
         thread = threading.Thread(target=work)

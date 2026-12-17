@@ -10,7 +10,6 @@ package main
 
 import (
 	"flag"
-	"math/rand"
 	"strings"
 	"time"
 
@@ -79,9 +78,6 @@ var extElements = []ExtElem{
 	remove(1),
 }
 
-// elemIdx 对应 Rust 的 static ELEM_IDX: AtomicUsize。
-var elemIdx int
-
 type actionKind int
 
 const (
@@ -96,7 +92,8 @@ type extAction struct {
 }
 
 // getExtAction 保证返回一个对当前树合法的动作。
-func getExtAction(items []*Item) extAction {
+func getExtAction(rng *exampleRng, nextElem *int, items []*Item) extAction {
+	elemIdx := *nextElem
 	// the indices of those items, that not completed yet
 	var uncompleted []int
 	for i, item := range items {
@@ -105,12 +102,13 @@ func getExtAction(items []*Item) extAction {
 		}
 	}
 
-	k := rand.Intn(16)
+	k := rng.rangeU64(0, 16)
 	if (k > 0 || (k == 0 && elemIdx == len(extElements))) && len(uncompleted) > 0 {
-		return extAction{kind: actionIncProgressBar, idx: uncompleted[rand.Intn(len(uncompleted))]}
+		idx := rng.rangeU64(0, uint64(len(uncompleted)))
+		return extAction{kind: actionIncProgressBar, idx: uncompleted[idx]}
 	} else if elemIdx < len(extElements) {
-		elemIdx++
-		return extAction{kind: actionModifyTree, idx: elemIdx - 1}
+		*nextElem = elemIdx + 1
+		return extAction{kind: actionModifyTree, idx: elemIdx}
 	}
 	// nothing to do more
 	return extAction{kind: actionStop}
@@ -123,7 +121,6 @@ func runMultiTreeExt(args []string) {
 	flags := flag.NewFlagSet("multi-tree-ext", flag.ContinueOnError)
 	bottomAlignment := flags.Bool("bottom-alignment", false, "align the MultiProgress to the bottom")
 	_ = flags.Parse(args)
-	rand.Seed(time.Now().UnixNano())
 
 	mp := mpb.NewMultiProgress()
 	alignment := mpb.MultiProgressAlignmentTop
@@ -163,10 +160,12 @@ func runMultiTreeExt(args []string) {
 	}
 
 	items := make([]*Item, 0, len(extElements))
+	rng := newExampleRng(0xBEEF)
+	nextElem := 0
+	pbMain.Tick()
 
-	pbMain.ForceDraw() // Rust: pb_main.tick()
 	for {
-		switch act := getExtAction(items); act.kind {
+		switch act := getExtAction(rng, &nextElem, items); act.kind {
 		case actionStop:
 			// all extElements were exhausted
 			pbMain.Finish()

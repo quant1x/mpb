@@ -156,7 +156,8 @@ pub fn run(io: std.Io, args: []const []const u8) !void {
                 bar.inc(1);
                 if (bar.position() >= bar.length().?) {
                     bar.setStyle(sty_fin.clone());
-                    const done = std.fmt.allocPrint(u.allocator, "✔ {s}", .{
+                    const done = std.fmt.allocPrint(u.allocator, "{s} {s}", .{
+                        mpb.style.applyStyle("✔", "green"),
                         switch (ELEMENTS[el]) {
                             .add => |item| item.key,
                             .remove => "",

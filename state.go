@@ -1008,84 +1008,73 @@ func (s *SafeBarState) hasTicker() bool {
 
 func (s *SafeBarState) Tick(now time.Time) {
 	s.mu.Lock()
-	inner := s.inner
-	s.mu.Unlock()
-	inner.Tick(now)
+	defer s.mu.Unlock()
+	s.inner.Tick(now)
 }
 func (s *SafeBarState) FinishUsingStyle(now time.Time, f ProgressFinish) {
 	s.mu.Lock()
-	inner := s.inner
-	s.mu.Unlock()
-	inner.FinishUsingStyle(now, f)
+	defer s.mu.Unlock()
+	s.inner.FinishUsingStyle(now, f)
 }
 func (s *SafeBarState) SetStyle(style ProgressStyle) {
 	s.mu.Lock()
-	inner := s.inner
-	s.mu.Unlock()
-	inner.SetStyle(style)
+	defer s.mu.Unlock()
+	s.inner.SetStyle(style)
 }
 func (s *SafeBarState) SetTabWidth(w int) {
 	s.mu.Lock()
-	inner := s.inner
-	s.mu.Unlock()
-	inner.SetTabWidth(w)
+	defer s.mu.Unlock()
+	s.inner.SetTabWidth(w)
 }
 func (s *SafeBarState) UnsetLength(now time.Time) {
 	s.mu.Lock()
-	inner := s.inner
-	s.mu.Unlock()
-	inner.UnsetLength(now)
+	defer s.mu.Unlock()
+	s.inner.UnsetLength(now)
 }
 func (s *SafeBarState) SetLength(now time.Time, l uint64) {
 	s.mu.Lock()
-	inner := s.inner
-	s.mu.Unlock()
-	inner.SetLength(now, l)
+	defer s.mu.Unlock()
+	s.inner.SetLength(now, l)
 }
 func (s *SafeBarState) IncLength(now time.Time, d uint64) {
 	s.mu.Lock()
-	inner := s.inner
-	s.mu.Unlock()
-	inner.IncLength(now, d)
+	defer s.mu.Unlock()
+	s.inner.IncLength(now, d)
 }
 func (s *SafeBarState) DecLength(now time.Time, d uint64) {
 	s.mu.Lock()
-	inner := s.inner
-	s.mu.Unlock()
-	inner.DecLength(now, d)
+	defer s.mu.Unlock()
+	s.inner.DecLength(now, d)
 }
 func (s *SafeBarState) Update(now time.Time, f func(*ProgressState), tick bool) {
 	s.mu.Lock()
-	inner := s.inner
-	s.mu.Unlock()
-	inner.Update(now, f, tick)
+	defer s.mu.Unlock()
+	s.inner.Update(now, f, tick)
 }
 func (s *SafeBarState) Suspend(now time.Time, f func() interface{}) interface{} {
 	s.mu.Lock()
-	inner := s.inner
-	s.mu.Unlock()
-	return inner.Suspend(now, f)
+	defer s.mu.Unlock()
+	return s.inner.Suspend(now, f)
 }
 func (s *SafeBarState) Draw(force bool) error {
 	// 与 Rust 的 `BarState::draw` 一致：只格式化一次。之前这里把已经格式化好的
 	// bar 行当作 "origin lines" 传给 AggregateDrawOrigin，aggregateDraw 又格式化
 	// 一遍，导致 ForceDraw 在多进度条里把同一条 bar 画成两行。
 	s.mu.Lock()
-	inner := s.inner
-	s.mu.Unlock()
-	return inner.draw(force)
+	defer s.mu.Unlock()
+	return s.inner.draw(force)
 }
 func (s *SafeBarState) DrawWithNow(force bool, now time.Time) error {
 	s.mu.Lock()
-	inner := s.inner
-	s.mu.Unlock()
-	return inner.drawWithNow(force, now)
+	defer s.mu.Unlock()
+	return s.inner.drawWithNow(force, now)
 }
 func (s *SafeBarState) Println(now time.Time, msg string) {
 	// 对应 Rust 的 ProgressBar::println：只把**消息行**写进成员自己的 draw_state，
 	// 随后被 DrawStateWrapper::drop 剥到 MultiState 的 orphan_lines 里（出现在所有 bar 之上）。
 	// bar 自身那几行由成员渲染路径负责（Rust 是 member.draw_state），这里不要混进来。
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	inner := s.inner
 	var originLines []LineType
 	var originContents []string
@@ -1105,7 +1094,6 @@ func (s *SafeBarState) Println(now time.Time, msg string) {
 			}
 		}
 	}
-	s.mu.Unlock()
 
 	if agg, ok := inner.drawTarget.(interface {
 		AggregateDrawOrigin([]LineType, []string, *BarState, bool, time.Time) error
@@ -1119,9 +1107,8 @@ func (s *SafeBarState) Println(now time.Time, msg string) {
 }
 func (s *SafeBarState) Reset(now time.Time, mode ResetMode) {
 	s.mu.Lock()
-	inner := s.inner
-	s.mu.Unlock()
-	inner.Reset(now, mode)
+	defer s.mu.Unlock()
+	s.inner.Reset(now, mode)
 }
 
 // Accessors for inner ProgressState values
@@ -1193,17 +1180,15 @@ func (s *SafeBarState) VisualIndex() (uint, bool) {
 
 func (s *SafeBarState) SetPrefix(prefix string) {
 	s.mu.Lock()
-	inner := s.inner
-	inner.state.prefix = NewTabExpandedString(prefix, inner.tabWidth)
-	s.mu.Unlock()
-	inner.UpdateEstimateAndDraw(time.Now())
+	defer s.mu.Unlock()
+	s.inner.state.prefix = NewTabExpandedString(prefix, s.inner.tabWidth)
+	s.inner.UpdateEstimateAndDraw(time.Now())
 }
 func (s *SafeBarState) SetMessage(msg string) {
 	s.mu.Lock()
-	inner := s.inner
-	inner.state.message = NewTabExpandedString(msg, inner.tabWidth)
-	s.mu.Unlock()
-	inner.UpdateEstimateAndDraw(time.Now())
+	defer s.mu.Unlock()
+	s.inner.state.message = NewTabExpandedString(msg, s.inner.tabWidth)
+	s.inner.UpdateEstimateAndDraw(time.Now())
 }
 func (s *SafeBarState) Style() ProgressStyle { s.mu.Lock(); defer s.mu.Unlock(); return s.inner.style }
 func (s *SafeBarState) SetOnFinish(f ProgressFinish) {
@@ -1236,12 +1221,11 @@ func (s *SafeBarState) IsHidden() bool {
 // SetElapsed sets the progress start time so that elapsed time equals d.
 func (s *SafeBarState) SetElapsed(d time.Duration) {
 	s.mu.Lock()
-	inner := s.inner
+	defer s.mu.Unlock()
 	start := time.Now().Add(-d)
-	inner.state.started = start
-	inner.state.est.Reset(start)
-	s.mu.Unlock()
-	inner.UpdateEstimateAndDraw(time.Now())
+	s.inner.state.started = start
+	s.inner.state.est.Reset(start)
+	s.inner.UpdateEstimateAndDraw(time.Now())
 }
 
 // FormatForWidth returns the formatted lines and contents for the bar under the SafeBarState lock.

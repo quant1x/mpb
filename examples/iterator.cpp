@@ -42,6 +42,5 @@ int run_iterator(int argc, char **argv) {
         mpb::sleep_for(5ms);
     }
 
-    std::cout << "done\n";
     return 0;
 }

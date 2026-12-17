@@ -7,7 +7,6 @@
 Requires cargo and must be run inside a Rust project.
 """
 
-import shutil
 import subprocess
 import time
 
@@ -21,9 +20,6 @@ def frames(text: str) -> list[str]:
 def main() -> None:
     started = time.monotonic()
     print("Compiling package in release mode...")
-
-    if shutil.which("cargo") is None:
-        raise SystemExit("cargo not found in PATH")
 
     pb = ProgressBar.spinner()
     pb.enable_steady_tick(0.2)
@@ -44,7 +40,7 @@ def main() -> None:
         line = raw_line.strip()
         if line:
             pb.set_message(line)
-        pb.force_draw()
+        pb.tick()
 
     process.wait()
     pb.finish_and_clear()

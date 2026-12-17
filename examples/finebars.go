@@ -1,13 +1,11 @@
 // Copyright (C) 2026 Quant1X <wangfengxy@sina.cn>
 // SPDX-License-Identifier: MIT
 
-// 对应上游 examples/finebars.rs：同一个 MultiProgress 里挂 5 条不同粒度、
-// 不同颜色的进度条，各自独立推进（Rust 用 thread::spawn，Go 用 goroutine）。
+// 对应上游 examples/finebars.rs：五条独立推进的进度条（每条不同粒度/颜色）。
 package main
 
 import (
 	"fmt"
-	"math/rand"
 	"sync"
 	"time"
 
@@ -30,7 +28,7 @@ func runFinebars() {
 	m := mpb.NewMultiProgress()
 
 	var wg sync.WaitGroup
-	for _, s := range styles {
+	for index, s := range styles {
 		pb := m.Add(mpb.New(512))
 		sty, err := mpb.ProgressStyleWithTemplate(
 			fmt.Sprintf("{prefix:.bold}▕{bar:.%s}▏{msg}", s.color))
@@ -41,7 +39,8 @@ func runFinebars() {
 		pb.SetStyle(sty)
 		pb.SetPrefix(s.prefix)
 
-		wait := time.Duration(10+rand.Intn(20)) * time.Millisecond
+		rng := newExampleRng(0x1000 + uint64(index))
+		wait := time.Duration(rng.rangeU64(10, 30)) * time.Millisecond
 		wg.Add(1)
 		go func() {
 			defer wg.Done()

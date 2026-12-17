@@ -4,11 +4,18 @@
 
 """Yarn-style four-phase output (port of ``examples/yarnish.rs``)."""
 
-import random
 import threading
 import time
 
-from mpb import MultiProgress, ProgressBar, human_duration, progress_style_with_template
+from mpb import (
+    MultiProgress,
+    ProgressBar,
+    emoji_or_fallback,
+    human_duration,
+    progress_style_with_template,
+)
+
+from .support import Rng, sleep_ms
 
 PACKAGES = [
     "fs-events",
@@ -30,12 +37,6 @@ COMMANDS = [
     "make test",
 ]
 
-LOOKING_GLASS = "🔍  "
-TRUCK = "🚚  "
-CLIP = "🔗  "
-PAPER = "📃  "
-SPARKLE = "✨ "
-
 
 def bold_dim(text: str) -> str:
     return "\x1b[1;2m" + text + "\x1b[0m"
@@ -46,37 +47,52 @@ def frames(text: str) -> list[str]:
 
 
 def main() -> None:
+    rng = Rng(0x7A11)
     started = time.monotonic()
+
+    looking_glass = emoji_or_fallback("🔍  ", "")
+    truck = emoji_or_fallback("🚚  ", "")
+    clip = emoji_or_fallback("🔗  ", "")
+    paper = emoji_or_fallback("📃  ", "")
+    sparkle = emoji_or_fallback("✨ ", ":-)")
 
     spinner_style = progress_style_with_template("{prefix:.bold.dim} {spinner} {wide_msg}")
     spinner_style.tick_strings_setting(frames("⠁⠂⠄⡀⢀⠠⠐⠈ "))
 
-    print(f"{bold_dim('[1/4]')} {LOOKING_GLASS}Resolving packages...")
-    print(f"{bold_dim('[2/4]')} {TRUCK}Fetching packages...")
-    print(f"{bold_dim('[3/4]')} {CLIP}Linking dependencies...")
+    print(f"{bold_dim('[1/4]')} {looking_glass}Resolving packages...")
+    print(f"{bold_dim('[2/4]')} {truck}Fetching packages...")
+    print(f"{bold_dim('[3/4]')} {clip}Linking dependencies...")
 
     deps = 1232
     pb = ProgressBar(deps)
     for _ in range(deps):
-        time.sleep(0.003)
+        sleep_ms(3)
         pb.inc(1)
     pb.finish_and_clear()
 
-    print(f"{bold_dim('[4/4]')} {PAPER}Building fresh packages...")
+    print(f"{bold_dim('[4/4]')} {paper}Building fresh packages...")
 
     mp = MultiProgress()
     threads: list[threading.Thread] = []
     for i in range(4):
-        count = 30 + random.randrange(50)
+        count = rng.range(30, 80)
         bar = mp.add(ProgressBar(count))
         bar.set_style(spinner_style)
         bar.set_prefix(f"[{i + 1}/?]")
 
-        thread = threading.Thread(
-            target=_build_package,
-            args=(bar, count),
-            daemon=True,
-        )
+        def build_package(
+            target: ProgressBar = bar, total: int = count, index: int = i
+        ) -> None:
+            local_rng = Rng(0x1000 + index)
+            package = local_rng.pick(PACKAGES)
+            for _ in range(total):
+                command = local_rng.pick(COMMANDS)
+                sleep_ms(local_rng.range(25, 200))
+                target.set_message(f"{package}: {command}")
+                target.inc(1)
+            target.finish_with_message("waiting...")
+
+        thread = threading.Thread(target=build_package)
         thread.start()
         threads.append(thread)
 
@@ -84,17 +100,7 @@ def main() -> None:
         thread.join()
     mp.clear()
 
-    print(f"{SPARKLE} Done in {human_duration(time.monotonic() - started)}")
-
-
-def _build_package(bar: ProgressBar, count: int) -> None:
-    package = random.choice(PACKAGES)
-    for _ in range(count):
-        command = random.choice(COMMANDS)
-        time.sleep(0.025 + random.random() * 0.175)
-        bar.set_message(f"{package}: {command}")
-        bar.inc(1)
-    bar.finish_with_message("waiting...")
+    print(f"{sparkle} Done in {human_duration(time.monotonic() - started)}")
 
 
 if __name__ == "__main__":

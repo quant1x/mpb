@@ -8,9 +8,7 @@ Adds and removes bars from a ``MultiProgress`` tree and supports
 ``--bottom-alignment``.
 """
 
-import argparse
-import random
-import time
+import sys
 from dataclasses import dataclass
 
 from mpb import (
@@ -19,6 +17,8 @@ from mpb import (
     ProgressBar,
     progress_style_with_template,
 )
+
+from .support import Rng, sleep_ms
 
 PB_LEN = 32
 
@@ -75,7 +75,7 @@ def green(text: str) -> str:
 
 
 def get_action(
-    items: list[Item], elem_index: int
+    rng: Rng, items: list[Item], elem_index: int
 ) -> tuple[tuple[str, int], int]:
     uncompleted = [
         i
@@ -83,27 +83,22 @@ def get_action(
         if item.bar.position() < (item.bar.length() or 0)
     ]
 
-    k = random.randrange(16)
+    k = rng.range(0, 16)
     if (k > 0 or (k == 0 and elem_index == len(ELEMENTS))) and uncompleted:
-        return ("inc", random.choice(uncompleted)), elem_index
+        index = rng.range(0, len(uncompleted))
+        return ("inc", uncompleted[index]), elem_index
     if elem_index < len(ELEMENTS):
         return ("modify", elem_index), elem_index + 1
     return ("stop", 0), elem_index
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--bottom-alignment",
-        action="store_true",
-        help="align the MultiProgress to the bottom",
-    )
-    args = parser.parse_args()
+    bottom_alignment = "--bottom-alignment" in sys.argv[1:]
 
     mp = MultiProgress()
     mp.set_alignment(
         MultiProgressAlignment.BOTTOM
-        if args.bottom_alignment
+        if bottom_alignment
         else MultiProgressAlignment.TOP
     )
 
@@ -121,6 +116,14 @@ def main() -> None:
         else:
             total += 1
 
+    elems: list[Item | None] = []
+    for kind, payload in ELEMENTS:
+        if kind == "add":
+            assert isinstance(payload, Item)
+            elems.append(payload)
+        else:
+            elems.append(None)
+
     pb_main = mp.add(ProgressBar(total))
     pb_main.set_style(style_main)
     for kind, payload in ELEMENTS:
@@ -129,11 +132,12 @@ def main() -> None:
             payload.bar.set_style(style_aux)
 
     items: list[Item] = []
-    elem_index = 0
-    pb_main.force_draw()
+    rng = Rng(0xBEEF)
+    next_elem = 0
+    pb_main.tick()
 
     while True:
-        (action, index), elem_index = get_action(items, elem_index)
+        (action, index), next_elem = get_action(rng, items, next_elem)
 
         if action == "stop":
             pb_main.finish()
@@ -142,7 +146,7 @@ def main() -> None:
         if action == "modify":
             kind, payload = ELEMENTS[index]
             if kind == "add":
-                item = payload
+                item = elems[index]
                 assert isinstance(item, Item)
                 bar = mp.insert(item.index, item.bar)
                 bar.set_prefix("  " * item.indent)
@@ -162,7 +166,7 @@ def main() -> None:
                 item.bar.finish_with_message(green("✔") + " " + item.key)
             pb_main.inc(1)
 
-        time.sleep(0.02)
+        sleep_ms(20)
 
 
 if __name__ == "__main__":

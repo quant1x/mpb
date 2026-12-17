@@ -14,7 +14,7 @@ pub fn run(io: std.Io) !void {
             u.sleepMs(io, 5);
             pb.inc(1);
         }
-        pb.finish();
+        pb.finishAndClear();
     }
 
     // Provide the explicit number of elements in the iterator.
@@ -25,7 +25,7 @@ pub fn run(io: std.Io) !void {
             u.sleepMs(io, 5);
             pb.inc(1);
         }
-        pb.finish();
+        pb.finishAndClear();
     }
 
     // Provide a custom bar style.
@@ -40,6 +40,6 @@ pub fn run(io: std.Io) !void {
             u.sleepMs(io, 5);
             pb.inc(1);
         }
-        pb.finish();
+        pb.finishAndClear();
     }
 }

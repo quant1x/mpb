@@ -4,11 +4,13 @@
 
 """Tree-shaped MultiProgress (port of ``examples/multi-tree.rs``)."""
 
-import random
-import time
 from dataclasses import dataclass
 
 from mpb import MultiProgress, ProgressBar, progress_style_with_template
+
+from .support import Rng, sleep_ms
+
+PB_LEN = 32
 
 
 @dataclass
@@ -20,36 +22,37 @@ class Elem:
 
 
 ELEMENTS = [
-    Elem("jumps", 0, 1, ProgressBar(32)),
-    Elem("lazy", 1, 2, ProgressBar(32)),
-    Elem("the", 0, 0, ProgressBar(32)),
-    Elem("dog", 3, 3, ProgressBar(32)),
-    Elem("over", 2, 2, ProgressBar(32)),
-    Elem("brown", 1, 2, ProgressBar(32)),
-    Elem("quick", 1, 1, ProgressBar(32)),
-    Elem("a", 5, 3, ProgressBar(32)),
-    Elem("fox", 3, 3, ProgressBar(32)),
+    Elem("jumps", 0, 1, ProgressBar(PB_LEN)),
+    Elem("lazy", 1, 2, ProgressBar(PB_LEN)),
+    Elem("the", 0, 0, ProgressBar(PB_LEN)),
+    Elem("dog", 3, 3, ProgressBar(PB_LEN)),
+    Elem("over", 2, 2, ProgressBar(PB_LEN)),
+    Elem("brown", 1, 2, ProgressBar(PB_LEN)),
+    Elem("quick", 1, 1, ProgressBar(PB_LEN)),
+    Elem("a", 5, 3, ProgressBar(PB_LEN)),
+    Elem("fox", 3, 3, ProgressBar(PB_LEN)),
 ]
 
 
-def get_action(tree: list[Elem]) -> tuple[bool, int] | None:
+def get_action(rng: Rng, tree: list[Elem]) -> tuple[bool, int] | None:
     """Return ``(add, idx)`` or ``None`` when the tree is complete."""
+    list_len = len(tree)
     total_free = sum((e.bar.length() or 0) - e.bar.position() for e in tree)
-    if total_free == 0 and len(tree) == len(ELEMENTS):
+    if total_free == 0 and list_len == len(ELEMENTS):
         return None
-    if total_free == 0 and len(tree) < len(ELEMENTS):
-        return True, len(tree)
+    if total_free == 0 and list_len < len(ELEMENTS):
+        return True, list_len
 
     while True:
-        k = random.randrange(17)
-        if k == 0 and len(tree) < len(ELEMENTS):
-            return True, len(tree)
-        if not tree:
-            return True, 0
-        index = k % len(tree)
-        elem = tree[index]
+        k = rng.range(0, 17)
+        if k == 0 and list_len < len(ELEMENTS):
+            return True, list_len
+        if list_len == 0:
+            continue
+        pos = k % list_len
+        elem = tree[pos]
         if elem.bar.position() < (elem.bar.length() or 0):
-            return False, index
+            return False, pos
 
 
 def main() -> None:
@@ -57,18 +60,19 @@ def main() -> None:
     style_main = progress_style_with_template("{bar:40.green/yellow} {pos:>4}/{len:4}")
     style_aux = progress_style_with_template("{spinner:.green} {msg} {pos:>4}/{len:4}")
 
-    total = sum((e.bar.length() or 0) for e in ELEMENTS)
-    pb_main = mp.add(ProgressBar(total))
-    pb_main.set_style(style_main)
     for elem in ELEMENTS:
         elem.bar.set_style(style_aux)
 
+    pb_main = mp.add(ProgressBar(PB_LEN * len(ELEMENTS)))
+    pb_main.set_style(style_main)
+
     tree: list[Elem] = []
-    pb_main.force_draw()
+    rng = Rng(0xA11CE)
+    pb_main.tick()
 
     while True:
-        time.sleep(0.015)
-        action = get_action(tree)
+        sleep_ms(15)
+        action = get_action(rng, tree)
         if action is None:
             pb_main.finish()
             break

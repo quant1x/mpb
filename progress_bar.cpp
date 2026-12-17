@@ -214,6 +214,10 @@ namespace mpb {
         return state_->visual_index();
     }
 
+    void ProgressBar::tick() {
+        tick(std::chrono::steady_clock::now());
+    }
+
     void ProgressBar::force_draw() {
         state_->draw(true);
     }

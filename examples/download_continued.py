@@ -7,9 +7,9 @@
 Also calls ``reset_eta()`` so the estimate restarts from the current position.
 """
 
-import time
-
 from mpb import ProgressBar, progress_style_with_template
+
+from .support import sleep_ms
 
 
 def main() -> None:
@@ -28,7 +28,7 @@ def main() -> None:
     while downloaded < total_size:
         downloaded = min(downloaded + 123211, total_size)
         pb.set_position(downloaded)
-        time.sleep(0.012)
+        sleep_ms(12)
 
     pb.finish_with_message("downloaded")
 

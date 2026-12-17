@@ -8,13 +8,13 @@ Four worker threads pull crates from a shared list while the main thread
 renders the progress bar and the ``Compiling`` lines.
 """
 
-import queue
-import random
 import sys
 import threading
 import time
 
 from mpb import ProgressBar, human_duration, progress_style_with_template
+
+from .support import Rng, sleep_ms
 
 CRATES = [
     ("console", "v0.14.1"),
@@ -74,50 +74,41 @@ def main() -> None:
 
     lock = threading.Lock()
     next_index = 0
+    processing: list[int | None] = [None] * NUM_CPUS
+    rng = Rng(0xC0FFEE)
 
-    def next_crate():
+    def worker(slot: int) -> None:
         nonlocal next_index
-        with lock:
-            if next_index >= len(CRATES):
-                return None
-            crate = CRATES[next_index]
-            next_index += 1
-            return crate
-
-    messages: "queue.Queue[tuple[int, tuple[str, str] | None]]" = queue.Queue(
-        maxsize=len(CRATES) + NUM_CPUS
-    )
-
-    def worker(number: int) -> None:
         while True:
-            crate = next_crate()
-            messages.put((number, crate))
-            if crate is None:
-                return
-            if crate == CRATES[-1]:
-                time.sleep(random.uniform(1.0, 2.0))
-            else:
-                time.sleep(random.uniform(0.25, 1.0))
+            with lock:
+                if next_index >= len(CRATES):
+                    break
+                index = next_index
+                next_index += 1
+                processing[slot] = index
 
-    for number in range(NUM_CPUS):
-        threading.Thread(target=worker, args=(number,), daemon=True).start()
+                message = ", ".join(
+                    CRATES[current][0] for current in processing if current is not None
+                )
+                if index + 1 == len(CRATES):
+                    wait = rng.range(1000, 2000)
+                else:
+                    wait = rng.range(250, 1000)
 
-    processing: list[tuple[str, str] | None] = [None] * NUM_CPUS
-    finished = 0
-    while finished < NUM_CPUS:
-        worker_id, crate = messages.get()
-        if crate is None:
-            processing[worker_id] = None
-            finished += 1
-            continue
+            pb.set_message(message)
+            name, version = CRATES[index]
+            compiling = green_bold(f"{'Compiling':>12}")
+            pb.println(f"{compiling} {name} {version}")
+            sleep_ms(wait)
+            pb.inc(1)
 
-        processing[worker_id] = crate
-        names = [item[0] for item in processing if item is not None]
-        pb.set_message(", ".join(names))
-
-        compiling = green_bold(f"{'Compiling':>12}")
-        pb.println(f"{compiling} {crate[0]} {crate[1]}")
-        pb.inc(1)
+    threads = [
+        threading.Thread(target=worker, args=(slot,)) for slot in range(NUM_CPUS)
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
 
     pb.finish_and_clear()
 

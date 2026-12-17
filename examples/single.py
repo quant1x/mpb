@@ -4,15 +4,15 @@
 
 """The simplest single progress bar (port of ``examples/single.rs``)."""
 
-import time
-
 from mpb import ProgressBar
+
+from .support import sleep_ms
 
 
 def main() -> None:
     pb = ProgressBar(1024)
     for _ in range(1024):
-        time.sleep(0.005)
+        sleep_ms(5)
         pb.inc(1)
     pb.finish_with_message("done")
 
