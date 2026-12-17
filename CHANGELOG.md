@@ -3,6 +3,22 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.18] - 2026-12-17
+### Changed
+- docs[multi]:同步工单台账与关单规范
+  - 工单：#4
+  - CONTRIBUTING.md §7：结构补 ## 落地；五步表第 4、5 步对齐同批提交与状态行落法；新增「台账与代码同批提交」「落地小节不写自身提交号」「收尾即关单」「无单不开工」
+  - AGENTS.md §2 硬约束 #4 与 §5 交付前自检第 4 条同步台账口径
+  - docs/issues/4 台账按新口径落地并关闭
+  - 验证：git diff --check 通过；Markdown 无 BOM、LF
+- fix[multi]:按 Rust 源对齐五语言示例
+  - 工单：#5
+  - 核心：progress_bar.py/.go/.h/.cpp 补 tick；state.go 将 SafeBarState 状态操作与绘制纳入完整锁；multi.zig 传递 alignment；term_like 五门补 wants_emoji / emoji_or_fallback 及 Python 导出
+  - 示例：新增 examples/support.{py,go,h} 统一确定性 LCG 与 Rust Duration Debug 格式；按 examples/*.rs 对齐 iterator/cargo/cargowrap/finebars/multi/multi-tree/multi-tree-ext/yarnish 等五门示例；main.py 按 __package__ 解析并支持 python -m mpb.examples <example>
+  - 文档：README.md 同步 Python 示例入口、确定性随机数与五门真实 cargo build --release 说明；工单 #5 台账同批落地
+  - 验证：17 示例 × 5 门共 85 次 80×25 ConPTY 捕获均 exit=0，除 cargo 并发行序外最终归一化画面五门一致；multi-tree-ext 底部对齐与绿色 ✔ 一致、iterator 五门清屏、yarnish emoji 回退一致；go test/vet、pytest 65 项、mpb_tests、cargo test、zig build test 与 ruff/gofmt/clang-format/rustfmt/zig fmt/git diff --check 通过
+- release version 0.1.18
+
 ## [0.1.17] - 2026-12-16
 ### Changed
 - docs[multi]:补齐 AGENTS.md 与 CONTRIBUTING.md
@@ -582,7 +598,8 @@ All notable changes to this project will be documented in this file.
 - update changelog
 
 
-[Unreleased]: https://codeberg.org/quant1x/mpb/compare/v0.1.17...HEAD
+[Unreleased]: https://codeberg.org/quant1x/mpb/compare/v0.1.18...HEAD
+[0.1.18]: https://codeberg.org/quant1x/mpb/compare/v0.1.17...v0.1.18
 [0.1.17]: https://codeberg.org/quant1x/mpb/compare/v0.1.16...v0.1.17
 [0.1.16]: https://codeberg.org/quant1x/mpb/compare/v0.1.15...v0.1.16
 [0.1.15]: https://codeberg.org/quant1x/mpb/compare/v0.1.14...v0.1.15
